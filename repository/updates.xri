@@ -5,8 +5,8 @@
       <brief_description>Manual star-pinning WCS solver for PixInsight</brief_description>
    </description>
    <platform os="all" arch="noarch" version="1.9.4:9.9.9">
-      <package fileName="StarPinWCS-3.0.0.zip"
-               sha1="c0accca4b4597b263eed3d190e6c27534bc74d9c"
+      <package fileName="StarPinWCS-3.1.0.zip"
+               sha1="69c4f518af5f20fdf1be1c40479d4f4185f90c04"
                type="script"
                releaseDate="20261206">
          <title>StarPinWCS</title>

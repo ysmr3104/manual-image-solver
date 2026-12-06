@@ -9,13 +9,14 @@ manual-image-solver/
 │   ├── wcs_math.js                # WCS 数学関数（PJSR + Node.js 両対応）
 │   ├── wcs_keywords.js            # FITS WCS キーワードユーティリティ（PJSR 専用）
 │   ├── catalog_data.js            # 組み込みカタログデータ（PJSR + Node.js 両対応）
+│   ├── sesame_search.js           # 天体名検索（NetworkTransfer、PJSR 専用）
 │   └── README.txt                 # 同梱ドキュメント（外部プログラム・通信先・書き込むファイル）。ビルドで zip に入る
 ├── tests/
 │   └── javascript/
 │       ├── test_wcs_math.js       # Node.js 単体テスト（WCS 数学関数）
 │       ├── test_parse_coords.js   # Node.js 単体テスト（座標パース + MTF）
 │       ├── test_catalog_data.js   # Node.js 単体テスト（カタログデータ整合性）
-│       ├── test_sesame.js         # Node.js 単体テスト（Sesame の URL・curl 引数・応答の検査）
+│       ├── test_sesame.js         # Node.js 単体テスト（Sesame の URL・https の検査・応答の検査）
 │       └── ManualSolverTest.js    # PJSR 統合テスト
 ├── docs/
 │   ├── setup.md                   # セットアップガイド

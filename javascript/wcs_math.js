@@ -556,36 +556,40 @@ function computeCentroid(image, cx, cy, radius) {
 //============================================================================
 // CDS Sesame (object name -> coordinates)
 //
-// Pure functions only (no ExternalProcess), so the same code runs in PJSR and
-// in the Node.js unit tests. The caller launches curl with sesameCurlArgs()
+// Pure functions only (no network access), so the same code runs in PJSR and
+// in the Node.js unit tests. The transfer itself is in sesame_search.js
+// (PJSR NetworkTransfer); it asks for each URL from buildSesameUrls() in turn
 // and passes the response text to parseSesameResponse().
 //============================================================================
 
-var SESAME_BASE_URL = "https://cds.unistra.fr/cgi-bin/nph-sesame/-oI/A?";
+// CDS first, then the CfA mirror of the same service. NetworkTransfer does not
+// follow redirects, and CDS currently answers with a 302 to the mirror, so the
+// mirror is asked directly. Every entry must be https (checked by the tests).
+var SESAME_BASE_URLS = [
+   "https://cds.unistra.fr/cgi-bin/nph-sesame/-oI/A?",
+   "https://vizier.cfa.harvard.edu/viz-bin/nph-sesame/-oI/A?"
+];
 var SESAME_MAX_RESPONSE_BYTES = 65536;
 var SESAME_MAX_NAME_LENGTH = 100;
 
-// Returns the request URL, or null if the name is empty, too long or has control characters
-function buildSesameUrl(objectName) {
+// Returns the request URLs, or null if the name is empty, too long or has control characters
+function buildSesameUrls(objectName) {
    if (typeof objectName !== "string") return null;
    var name = objectName.replace(/^\s+|\s+$/g, "");
    if (name.length === 0 || name.length > SESAME_MAX_NAME_LENGTH) return null;
    if (/[\u0000-\u001f\u007f]/.test(name)) return null;
-   return SESAME_BASE_URL + encodeURIComponent(name);
+   var encoded = encodeURIComponent(name);
+   var urls = [];
+   for (var i = 0; i < SESAME_BASE_URLS.length; i++) urls.push(SESAME_BASE_URLS[i] + encoded);
+   return urls;
 }
 
-// curl arguments. HTTPS only, including redirects (CDS may forward to another
-// Sesame mirror). No shell is involved: the arguments are passed as a list.
-function sesameCurlArgs(url, outputFile) {
-   return [
-      "--silent", "--fail",
-      "--proto", "=https", "--proto-redir", "=https",
-      "--location", "--max-redirs", "3",
-      "--max-filesize", String(SESAME_MAX_RESPONSE_BYTES),
-      "--max-time", "10",
-      "--output", outputFile,
-      url
-   ];
+// Only https is ever requested. NetworkTransfer does not refuse http by itself
+// (setSSL(forceSSL) did not), so this is checked before every transfer.
+function isSecureSesameUrl(url) {
+   // Built from a string: the PJSR preprocessor reads a "//" inside a regular
+   // expression literal as the start of a comment and drops the rest of the line
+   return typeof url === "string" && new RegExp("^https:[/][/][A-Za-z0-9.-]+[/]").test(url);
 }
 
 // Parses the "%J" line (ICRS degrees) of a Sesame -oI response.
@@ -623,9 +627,9 @@ if (typeof module !== "undefined") {
       WCSFitter: WCSFitter,
       computeCentroid: computeCentroid,
       skyToPixel: skyToPixel,
-      buildSesameUrl: buildSesameUrl,
-      sesameCurlArgs: sesameCurlArgs,
+      buildSesameUrls: buildSesameUrls,
+      isSecureSesameUrl: isSecureSesameUrl,
       parseSesameResponse: parseSesameResponse,
-      SESAME_BASE_URL: SESAME_BASE_URL
+      SESAME_BASE_URLS: SESAME_BASE_URLS
    };
 }

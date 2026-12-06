@@ -39,6 +39,7 @@ SIGNED_SOURCES=(
     "${SCRIPT_DIR}/javascript/wcs_math.js"
     "${SCRIPT_DIR}/javascript/wcs_keywords.js"
     "${SCRIPT_DIR}/javascript/catalog_data.js"
+    "${SCRIPT_DIR}/javascript/sesame_search.js"
 )
 # 許可するのは同じディレクトリのファイル名だけの #include。それ以外（"../"、絶対パス、
 # <...>、サブディレクトリ経由）は PixInsight 同梱ファイルを取り込みうるので止める
@@ -47,9 +48,9 @@ if grep -nE '^[[:space:]]*#include' "${SIGNED_SOURCES[@]}" \
     echo "ERROR: 同じディレクトリ以外のファイルを #include しています（上の行）。署名が PixInsight の版に縛られます" >&2
     exit 1
 fi
-# 本体が #include するのは上の 3 本だけであること（増えたら SIGNED_SOURCES に足す）
+# 本体が #include するのは上の 4 本だけであること（増えたら SIGNED_SOURCES に足す）
 INCLUDED=$( (grep -hE '^[[:space:]]*#include' "${MAIN_SCRIPT}" || true) | sed -E 's/.*"([^"]+)".*/\1/' | sort | tr '\n' ' ')
-if [ "${INCLUDED}" != "catalog_data.js wcs_keywords.js wcs_math.js " ]; then
+if [ "${INCLUDED}" != "catalog_data.js sesame_search.js wcs_keywords.js wcs_math.js " ]; then
     echo "ERROR: 本体の #include が想定と違う: ${INCLUDED}（SIGNED_SOURCES を見直すこと）" >&2
     exit 1
 fi
@@ -86,6 +87,7 @@ cp "${SCRIPT_DIR}/javascript/README.txt"             "${TMPDIR_BASE}/src/scripts
 cp "${SCRIPT_DIR}/javascript/wcs_math.js"            "${TMPDIR_BASE}/src/scripts/${PACKAGE_NAME}/"
 cp "${SCRIPT_DIR}/javascript/wcs_keywords.js"        "${TMPDIR_BASE}/src/scripts/${PACKAGE_NAME}/"
 cp "${SCRIPT_DIR}/javascript/catalog_data.js"        "${TMPDIR_BASE}/src/scripts/${PACKAGE_NAME}/"
+cp "${SCRIPT_DIR}/javascript/sesame_search.js"       "${TMPDIR_BASE}/src/scripts/${PACKAGE_NAME}/"
 
 echo "ファイルをコピーしました:"
 ls -la "${TMPDIR_BASE}/src/scripts/${PACKAGE_NAME}/"

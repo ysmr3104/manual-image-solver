@@ -369,12 +369,15 @@ UI のメインダイアログ下部にある NumericControl（0.0000 〜 0.0500
 
 ## 8. 天体名検索（CDS Sesame）
 
-- URL: `https://cds.unistra.fr/cgi-bin/nph-sesame/-oI/A?<name>`（名前は `encodeURIComponent`、100 文字まで、制御文字は拒否）
-- curl でリクエスト。HTTPS のみ（`--proto =https --proto-redir =https`、リダイレクトは 3 回まで、`--fail`、`--max-filesize 65536`、タイムアウト 10 秒）。シェルは通さず引数リストで渡す
-- CDS が別の Sesame ミラー（2026-12-06 時点で `vizier.cfa.harvard.edu`）へ HTTPS で転送することがある。`-L` が無いと 302 の HTML を受け取って空振りする（2.0.1 までの検索が実際にそうだった）
+- URL（この順に試す。2 番目は 1 番目が使える答えを返さないときだけ）:
+  1. `https://cds.unistra.fr/cgi-bin/nph-sesame/-oI/A?<name>`
+  2. `https://vizier.cfa.harvard.edu/viz-bin/nph-sesame/-oI/A?<name>`（同じサービスの CfA ミラー。2026-12-06 時点で 1 番目は 2 番目へ 302 で転送する）
+- 名前は `encodeURIComponent`、100 文字まで、制御文字は拒否
+- 通信は PJSR の `NetworkTransfer`（`sesame_search.js`）。外部プログラムは起動しない。一時ファイルも作らない
+- HTTPS のみ。`NetworkTransfer` は `forceSSL` でも http を拒否しないので、`isSecureSesameUrl()` で「https:// で始まるか」を毎回確かめる。証明書とホスト名は `setSSL(true, true, true, true)` で検証（期限切れ・自己署名・ホスト名不一致・信頼されないルートを実測で拒否）
+- リダイレクトは追わない。HTTP ステータスが 200 の応答だけを使う。応答が 64 KiB を超えるか、10 秒を超えたら打ち切る
 - 応答は使う前に検査する: 64 KiB 以下、HTML でない、`%J` 行の RA が [0, 360)・Dec が [−90, +90] の小数。満たさなければ「見つからない」
-- 一時ファイルは `starpinwcs_sesame_<時刻>_<乱数>.txt`（検索のたびに別名。読んだら、失敗時も含めて消す）
-- URL・引数・検査は `wcs_math.js` の `buildSesameUrl` / `sesameCurlArgs` / `parseSesameResponse`。Node の単体テスト（`test_sesame.js`）と PJSR の統合テストが同じ関数を使う
+- URL の組み立て・https の確認・応答の検査は `wcs_math.js` の `buildSesameUrls` / `isSecureSesameUrl` / `parseSesameResponse`。Node の単体テスト（`test_sesame.js`）が同じ関数を使う。通信そのもの（`sesame_search.js`）は PJSR の統合テストが実サービスで確かめる
 - オフライン時は RA/DEC 直接入力で対応
 
 ## 9. UI 設計

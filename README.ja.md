@@ -1,6 +1,6 @@
 [English](README.md)
 
-# StarPinWCS v3.0.0
+# StarPinWCS v3.1.0
 
 > **改名しました。** StarPinWCS は 2.0.1 まで「Manual Image Solver」（ManualImageSolver）という名前でした。PixInsight の ImageSolver と紛らわしいため改名しました。メニューは **Script > ysmrastro > StarPinWCS** です。古い版が入っている場合は、[旧 ManualImageSolver の消し方](#旧-manualimagesolver-の消し方)を見てください。GitHub のリポジトリ名は `manual-image-solver` のままです。
 
@@ -52,7 +52,7 @@ astrometry.net や PixInsight の ImageSolver による自動プレートソル�
 4. **Done** で閉じる → **Script > ysmrastro > StarPinWCS** がメニューに追加される
 
 Python や外部パッケージのインストールは不要です。
-外部プログラムは `curl` だけで、**Search** で天体名を CDS Sesame に問い合わせるときに起動します（HTTPS のみ）。パッケージに同梱の `README.txt` に、使う外部プログラム・通信先・書き込むファイルをすべて書いてあります。
+外部プログラムは起動しません。**Search** は PixInsight 自身の通信機能で、天体名を CDS Sesame に HTTPS のみで問い合わせます。パッケージに同梱の `README.txt` に、通信先と書き込むファイルをすべて書いてあります。
 
 ### 旧 ManualImageSolver の消し方
 

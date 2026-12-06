@@ -30,7 +30,7 @@ node tests/javascript/test_wcs_math.js
 # Node.js 単体テスト実行（座標パース + MTF）
 node tests/javascript/test_parse_coords.js
 
-# Node.js 単体テスト実行（Sesame の URL・curl 引数・応答の検査）
+# Node.js 単体テスト実行（Sesame の URL・https の検査・応答の検査）
 node tests/javascript/test_sesame.js
 
 # PJSR 統合テスト実行（PixInsight 1.9.4+、V8 エンジン）
@@ -89,7 +89,10 @@ node tests/javascript/test_sesame.js
 
 PixInsight 開発チームの Certified PixInsight Developer Program Rules に合わせる。**配布物に外部プログラム・通信・書き込みを足したら、`javascript/README.txt`（zip に同梱）を同時に直す**（規則 6.1）。
 
-- 外部プログラムは `curl`（天体名検索のみ）。通信は CDS Sesame への HTTPS のみで、応答は使う前に検査する（規則 5.3・6.3）
+- **外部プログラムは起動しない**（規則 5.3）。3.0.0 までは天体名検索で curl を使っていたが、3.1.0 で PixInsight の `NetworkTransfer` に替えた。通信は CDS Sesame への HTTPS のみで、応答は使う前に検査する（規則 6.3）
+- **`NetworkTransfer` は http を拒否しない**（`setSSL(…, forceSSL=true, …)` でも通る）。https の確認は `isSecureSesameUrl()` で自前で行う。リダイレクトは追わない。証明書は既定で検証し、期限切れ・自己署名・ホスト名不一致・信頼されないルートを実測で拒否した
+- **PJSR のプリプロセッサは、正規表現リテラルの中の `//` をコメントの開始と読み、行の残りを落とす**（`/…\//` のような形）。Node では通るので単体テストでは見えない。正規表現は `new RegExp("…")` で文字列から作る
+- ファイルを足したら、`build-release.sh` の `SIGNED_SOURCES`・`#include` の期待値・zip へのコピーも直す
 - 名前は PixInsight のツールと紛らわしくしない（規則 7.4）。メニューは `ysmrastro > StarPinWCS` のみ
 - 署名は署名機の上で `PI_SIGN_HOST=local tools/sign.sh` を Claude が実行できる（pixinsight-handbook の `docs/release.md`）
 
