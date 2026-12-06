@@ -56,7 +56,7 @@ Python や外部パッケージのインストールは不要です。
 
 ### 旧 ManualImageSolver の消し方
 
-更新リポジトリは ManualImageSolver を配信しなくなりましたが、PixInsight は入っているものを自動では消しません。PixInsight のインストール先の `src/scripts/ManualImageSolver` フォルダ（macOS では通常 `/Applications/PixInsight/src/scripts/ManualImageSolver`）を削除し、PixInsight を再起動してください。保存してあった作業は引き継がれます（StarPinWCS は古い設定キーを 1 回だけ読みます）。
+更新リポジトリは ManualImageSolver を配信しなくなりましたが、PixInsight は入っているものを自動では消しません。PixInsight のインストール先の `src/scripts/ManualImageSolver` フォルダ（macOS では通常 `/Applications/PixInsight/src/scripts/ManualImageSolver`）を削除し、PixInsight を再起動してください。保存してあった作業は引き継がれます（StarPinWCS は新しい設定キーが空のあいだ、古い設定キーを読みます）。
 
 ## 使い方
 

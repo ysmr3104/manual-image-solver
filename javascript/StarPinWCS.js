@@ -1143,9 +1143,10 @@ constructor(parent, starIndex, starData) {
 //============================================================================
 
 #define SETTINGS_KEY "StarPinWCS/sessionData"
-// Key used before the rename (ManualImageSolver 2.x). Read once as a fallback so
-// that a saved session survives the upgrade; it is never written or removed.
-#define LEGACY_SETTINGS_KEY "ManualImageSolver/sessionData"
+// Key used before the rename (ManualImageSolver 2.x). Read as a fallback while the
+// new key is empty, so that a saved session survives the upgrade. It is never
+// written or removed by this script.
+var PRE_RENAME_SESSION_KEY = "ManualImageSolver/sessionData";
 
 // Save session data to Settings
 function saveSession(imageId, imageWidth, imageHeight, stretchMode, starPairs, rotationAngle, smoothness, suggestEnabled, magLimit, projectionType) {
@@ -1180,7 +1181,7 @@ function saveSession(imageId, imageWidth, imageHeight, stretchMode, starPairs, r
 // On success: parsed object, on failure: null
 function loadSession() {
    var raw = Settings.read(SETTINGS_KEY, DataType.String);
-   if (!raw || raw.length === 0) raw = Settings.read(LEGACY_SETTINGS_KEY, DataType.String);
+   if (!raw || raw.length === 0) raw = Settings.read(PRE_RENAME_SESSION_KEY, DataType.String);
    if (!raw || raw.length === 0) return null;
    try {
       var data = JSON.parse(raw);

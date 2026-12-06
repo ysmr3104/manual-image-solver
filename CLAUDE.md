@@ -56,7 +56,7 @@ node tests/javascript/test_sesame.js
 - **ストレッチモード切替**: None / Linked / Unlinked の3モードを PushButton で切替。median + MAD ベースの STF → MTF で Bitmap 生成
 - **表示回転**: 0°/90°/180°/270° の表示回転。元の Bitmap（`bitmap`）とは別に回転済み `displayBitmap` を保持。クリック座標は `displayToImage()` で逆回転して元画像座標に変換。マーカーは `imageToDisplay()` で回転表示。座標変換は連続座標系（ピクセル中心ではなく画像領域の端を基準）で計算
 - **ソート可能な星テーブル**: RA と DEC を独立した列で表示（7列構成）、`headerSorting = true` でヘッダクリックソート対応。ソート後も `#` 列のゼロパディング番号から元インデックスを解決
-- **セッション保存・復元**: Settings API（キー: `StarPinWCS/sessionData`。改名前の `ManualImageSolver/sessionData` は、新しいキーが空のときに 1 回だけ読む）で星ペアデータ・ストレッチモード・回転角度を自動保存。再起動時に復元提案
+- **セッション保存・復元**: Settings API（キー: `StarPinWCS/sessionData`。改名前の `ManualImageSolver/sessionData` は、新しいキーが空のあいだ読む）で星ペアデータ・ストレッチモード・回転角度を自動保存。再起動時に復元提案
 - **Export / Import**: 星ペアデータを JSON ファイルに書き出し・読み込み。他画像や作業引き継ぎに利用可能
 - **クリック＝星選択、ドラッグ＝パン**: モード切替不要。4px の DRAG_THRESHOLD でクリックとドラッグを自動判別
 - **ズーム**: 1:1 ズームボタン、19段階の細かいズームレベル（1/16x ～ 8x）、画面中心基準ズーム、マウスホイールはカーソル位置基準ズーム

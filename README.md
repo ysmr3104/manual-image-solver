@@ -55,7 +55,7 @@ No Python or external packages required. The only external program is `curl`, st
 
 ### Removing the old ManualImageSolver
 
-The update repository no longer distributes ManualImageSolver, and PixInsight does not remove an installed copy by itself. Delete the `src/scripts/ManualImageSolver` folder inside the PixInsight installation folder (on macOS, usually `/Applications/PixInsight/src/scripts/ManualImageSolver`) and restart PixInsight. Your saved session is kept: StarPinWCS reads the old settings key once.
+The update repository no longer distributes ManualImageSolver, and PixInsight does not remove an installed copy by itself. Delete the `src/scripts/ManualImageSolver` folder inside the PixInsight installation folder (on macOS, usually `/Applications/PixInsight/src/scripts/ManualImageSolver`) and restart PixInsight. Your saved session is kept: StarPinWCS falls back to the old settings key while the new one is empty.
 
 ## Usage
 

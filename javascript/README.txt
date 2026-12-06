@@ -79,7 +79,7 @@ Files written
     The star pairs you picked, the stretch mode and the rotation angle, so
     that a session can be restored the next time. The key
     ManualImageSolver/sessionData, written by versions up to 2.0.1, is read
-    once as a fallback when the new key is empty; it is never modified or
+    as a fallback whenever the new key is empty; it is never modified or
     removed by this script.
 
   - A JSON file at the location you choose, only when you press "Export..."

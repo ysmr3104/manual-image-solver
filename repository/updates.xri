@@ -6,7 +6,7 @@
    </description>
    <platform os="all" arch="noarch" version="1.9.4:9.9.9">
       <package fileName="StarPinWCS-3.0.0.zip"
-               sha1="52f57f16d12b86995d2676bab209be40b563dedf"
+               sha1="c0accca4b4597b263eed3d190e6c27534bc74d9c"
                type="script"
                releaseDate="20261206">
          <title>StarPinWCS</title>
