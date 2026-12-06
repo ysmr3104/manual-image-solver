@@ -13,12 +13,13 @@
 // Copyright (c) 2026 StarPinWCS Project
 //----------------------------------------------------------------------------
 
-#define VERSION "3.0.0"
+#define VERSION "3.1.0"
 
 
 #include "wcs_math.js"
 #include "wcs_keywords.js"
 #include "catalog_data.js"
+#include "sesame_search.js"
 
 CoreApplication.ensureMinimumVersion( 1, 9, 4 );
 
@@ -325,40 +326,6 @@ function setCustomControlPoints(window, wcsResult, starPairs, imageWidth, imageH
    view.setPropertyValue(prefix + "ControlPoints:World", cW, PropertyType.F64Vector, attrs);
 
    console.writeln("  SplineWT control points: " + nTotal + " stars (smoothness=" + smoothness.toFixed(4) + ")");
-}
-
-//============================================================================
-// Sesame object name search (ExternalProcess + curl, HTTPS only)
-//
-// The URL, curl arguments and response parsing live in wcs_math.js so that the
-// unit tests exercise the same code.
-//============================================================================
-
-function searchObjectCoordinates(objectName) {
-   var url = buildSesameUrl(objectName);
-   if (url === null) return null;
-
-   // Unique name: concurrent runs and stale files must not be mixed up
-   var tmpFile = File.systemTempDirectory + "/starpinwcs_sesame_" +
-      Date.now() + "_" + Math.floor(Math.random() * 1e9) + ".txt";
-
-   var content = null;
-   try {
-      var P = new ExternalProcess;
-      P.start("curl", sesameCurlArgs(url, tmpFile));
-      if (!P.waitForFinished(15000)) {
-         P.kill();
-         return null;
-      }
-      if (P.exitCode !== 0) return null;
-      if (!File.exists(tmpFile)) return null;
-      content = File.readTextFile(tmpFile);
-   } catch (e) {
-      return null;
-   } finally {
-      try { if (File.exists(tmpFile)) File.remove(tmpFile); } catch (e2) {}
-   }
-   return parseSesameResponse(content);
 }
 
 //============================================================================

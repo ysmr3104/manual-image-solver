@@ -1,6 +1,6 @@
 [日本語](README.ja.md)
 
-# StarPinWCS v3.0.0
+# StarPinWCS v3.1.0
 
 > **Renamed.** StarPinWCS was called "Manual Image Solver" (ManualImageSolver) up to version 2.0.1. The name was changed so that it cannot be confused with PixInsight's ImageSolver. The menu entry is now **Script > ysmrastro > StarPinWCS**. If you still have the old version installed, see [Removing the old ManualImageSolver](#removing-the-old-manualimagesolver). The GitHub repository keeps its old name, `manual-image-solver`.
 
@@ -51,7 +51,7 @@ When automatic plate solving with astrometry.net or PixInsight's ImageSolver fai
 3. Click **Add** and select the `manual-image-solver/javascript/` directory
 4. Click **Done** — **Script > ysmrastro > StarPinWCS** will appear in the menu
 
-No Python or external packages required. The only external program is `curl`, started when you press **Search** to look up an object name through CDS Sesame (HTTPS only). The package includes `README.txt`, which lists every external program, network connection and file the script uses.
+No Python or external packages required, and no external program is started. Pressing **Search** looks up an object name through CDS Sesame using PixInsight's own network transfer object, over HTTPS only. The package includes `README.txt`, which lists every network connection and file the script uses.
 
 ### Removing the old ManualImageSolver
 

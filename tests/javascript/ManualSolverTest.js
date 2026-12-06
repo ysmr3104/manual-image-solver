@@ -15,6 +15,7 @@
 
 #include "../../javascript/wcs_keywords.js"
 #include "../../javascript/wcs_math.js"
+#include "../../javascript/sesame_search.js"
 
 function applyWCS(window, wcsResult) {
    var existingKw = window.keywords;
@@ -67,28 +68,6 @@ function computeCentroid(image, cx, cy, radius) {
    }
    if (sumW <= 0) return null;
    return { x: sumWX / sumW, y: sumWY / sumW };
-}
-
-// 本体（StarPinWCS.js）と同じ URL・curl 引数・応答の検査を使う（wcs_math.js）。
-// ExternalProcess の呼び出しだけがここに複製されている
-function searchObjectCoordinates(objectName) {
-   var url = buildSesameUrl(objectName);
-   if (url === null) return null;
-   var tmpFile = File.systemTempDirectory + "/starpinwcs_sesame_test_" + Date.now() + ".txt";
-   var content = null;
-   try {
-      var P = new ExternalProcess;
-      P.start("curl", sesameCurlArgs(url, tmpFile));
-      if (!P.waitForFinished(15000)) { P.kill(); return null; }
-      if (P.exitCode !== 0) return null;
-      if (!File.exists(tmpFile)) return null;
-      content = File.readTextFile(tmpFile);
-   } catch (e) {
-      return null;
-   } finally {
-      try { if (File.exists(tmpFile)) File.remove(tmpFile); } catch (e2) {}
-   }
-   return parseSesameResponse(content);
 }
 
 //============================================================================
@@ -346,6 +325,18 @@ function testSesameSearch() {
       assertClose(result.ra, 101.287, 0.1, "Sirius RA ≈ 101.287°");
       assertClose(result.dec, -16.716, 0.1, "Sirius DEC ≈ -16.716°");
       log(format("  Found: RA=%.4f, DEC=%.4f", result.ra, result.dec));
+   }
+
+   // 通信が使えるときだけ、拒否されるべきものが拒否されることを確かめる
+   // （オフラインでは何でも null になり、確かめたことにならない）
+   if (result !== null) {
+      assert(sesameDownload("http://cdsweb.u-strasbg.fr/cgi-bin/nph-sesame/-oI/A?M31") === null,
+                 "http は通信せずに拒否される");
+      assert(sesameDownload("https://cds.unistra.fr/cgi-bin/nph-sesame/-oI/A?M31") === null,
+                 "302（リダイレクト）は応答として使わない");
+      assert(sesameDownload("https://expired.badssl.com/") === null, "期限切れの証明書は拒否される");
+      assert(sesameDownload("https://self-signed.badssl.com/") === null, "自己署名の証明書は拒否される");
+      assert(searchObjectCoordinates("zzzz_not_an_object_xyz") === null, "存在しない名前は null");
    }
 
    log("  → Sesame 検索テスト完了");

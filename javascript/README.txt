@@ -1,4 +1,4 @@
-StarPinWCS 3.0.0
+StarPinWCS 3.1.0
 ================
 
 StarPinWCS is a PixInsight script (PJSR, V8 engine, PixInsight 1.9.4 or later).
@@ -7,8 +7,8 @@ script computes a WCS solution and writes it to the image. It runs in
 Script > ysmrastro > StarPinWCS.
 
 This file lists everything the script does outside PixInsight's own
-processing: the external program it starts, the network connections it
-makes, and the files it writes.
+processing: the external programs it starts (none), the network connections
+it makes, and the files it writes.
 
 StarPinWCS was called "ManualImageSolver" up to version 2.0.1. It is a
 different script from PixInsight's ImageSolver and from any ManualImageSolver
@@ -18,47 +18,44 @@ distributed by others.
 External programs
 -----------------
 
-curl, only when you press the object-name search button ("Search") in the
-star dialog. Nothing else is started.
-
-  - It is started directly with an argument list, without a shell (no
-    /bin/sh, no command string).
-  - The arguments are fixed, except for the URL (see below) and the output
-    file: --silent --fail --proto =https --proto-redir =https --location
-    --max-redirs 3 --max-filesize 65536 --max-time 10 --output <file> <URL>
-  - The program is the "curl" found on the PATH of PixInsight (on macOS,
-    /usr/bin/curl).
-  - If curl is not available, the search simply returns no result. The
-    rest of the script does not need it: you can always type the
-    coordinates yourself.
-
-No interpreter or runtime of a general-purpose language (Python, Node.js,
-a shell script) is started, and no code outside the signed package is run.
+None. StarPinWCS does not start any external program, shell or interpreter,
+and does not run any code outside the signed package. Versions 3.0.0 and
+earlier started `curl` for the object-name search; from 3.1.0 the search uses
+PixInsight's own network transfer object (NetworkTransfer) instead.
 
 
 Network connections
 -------------------
 
-Only the object-name search connects to the network.
+Only the object-name search ("Search" in the star dialog) connects to the
+network. It asks CDS Sesame, a name resolver for astronomical objects, for
+the coordinates of the name you typed.
 
-  - Service:  CDS Sesame (name resolver), https://cds.unistra.fr/cgi-bin/nph-sesame/
-  - Protocol: HTTPS only. HTTP and redirects to HTTP are refused
-    (--proto =https --proto-redir =https). Certificates are verified by
-    curl; verification is never disabled.
-  - Redirects: the CDS server may forward the request to another Sesame
-    mirror over HTTPS (at the time of writing, vizier.cfa.harvard.edu). At
-    most 3 redirects are followed.
+  - Services, in this order (the second one only if the first gives no usable
+    answer):
+      1. https://cds.unistra.fr/cgi-bin/nph-sesame/   (CDS, Strasbourg)
+      2. https://vizier.cfa.harvard.edu/viz-bin/nph-sesame/
+         (the CfA mirror of the same service; at the time of writing the CDS
+         server answers with a redirect to it, and redirects are not followed,
+         so it is asked directly)
+  - Protocol: HTTPS only. The address is checked to start with "https://"
+    before every request, and a plain HTTP address is never requested.
+    PixInsight's network object verifies the server certificate and the host
+    name (setSSL with peer and host verification on); a connection whose
+    certificate does not verify fails and gives no result. Redirects are not
+    followed, and only an HTTP status 200 answer is used.
   - What is sent: the object name you typed (URL-encoded, at most 100
     characters, control characters rejected) and the usual HTTPS request
-    data of curl. No image data, no file names, no settings, no account or
-    key of any kind is sent.
+    data. No image data, no file names, no settings, no account or key of any
+    kind is sent.
   - What comes back is checked before it is used: it must be at most
     64 KiB, must not be an HTML page, and must contain a "%J" line with a
     right ascension in [0, 360) and a declination in [-90, +90] degrees,
     both plain decimal numbers. Anything else is treated as "not found".
     The coordinates are only filled into the edit boxes; you still confirm
-    them before they are used.
-  - The search has a timeout of 10 seconds (15 seconds for the process).
+    them before they are used. The answer is kept in memory only.
+  - Limits: a request is abandoned after 10 seconds, or when the answer
+    exceeds 64 KiB.
 
 The script does not download or install anything, and does not check for
 updates itself (PixInsight's own update mechanism does that).
@@ -66,12 +63,6 @@ updates itself (PixInsight's own update mechanism does that).
 
 Files written
 -------------
-
-  - A temporary file in the system temporary directory
-    (File.systemTempDirectory; on macOS a folder under /var/folders/...):
-        starpinwcs_sesame_<time>_<random>.txt
-    It holds the Sesame response and is deleted right after it is read,
-    including when the search fails. The name is unique for each search.
 
   - PixInsight settings (the Settings API, stored in PixInsight's own
     settings, not as a file you manage):

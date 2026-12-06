@@ -1,5 +1,5 @@
 //============================================================================
-// test_sesame.js - CDS Sesame の URL・curl 引数・応答の検査の Node.js 単体テスト
+// test_sesame.js - CDS Sesame の URL・https の検査・応答の検査の Node.js 単体テスト
 //
 // 実行方法: node tests/javascript/test_sesame.js
 //
@@ -41,27 +41,33 @@ eq(m.parseSesameResponse("%J 10.0abc +10.0\n"), null, "数値の後ろに文字�
 eq(m.parseSesameResponse("%J 10.0\n"), null, "Dec がない");
 eq(m.parseSesameResponse(new Array(70000).join("x") + "\n%J 10.0 +10.0\n"), null, "大きすぎる応答");
 
-console.log("buildSesameUrl");
-eq(m.buildSesameUrl("M 31"), m.SESAME_BASE_URL + "M%2031", "空白は %20");
-eq(m.buildSesameUrl("  NGC 7000 "), m.SESAME_BASE_URL + "NGC%207000", "前後の空白を落とす");
-eq(m.buildSesameUrl("a+b&c=d"), m.SESAME_BASE_URL + "a%2Bb%26c%3Dd", "+ & = を符号化する");
-eq(m.buildSesameUrl("../x?y#z"), m.SESAME_BASE_URL + "..%2Fx%3Fy%23z", "/ ? # を符号化する");
-eq(m.buildSesameUrl(""), null, "空");
-eq(m.buildSesameUrl("   "), null, "空白だけ");
-eq(m.buildSesameUrl("a\nb"), null, "制御文字");
-eq(m.buildSesameUrl(new Array(102).join("a")), null, "長すぎる名前");
-eq(m.buildSesameUrl(42), null, "文字列でない");
-check(m.SESAME_BASE_URL.indexOf("https://") === 0, "基点の URL は https");
+console.log("buildSesameUrls");
+var base0 = m.SESAME_BASE_URLS[0];
+var base1 = m.SESAME_BASE_URLS[1];
+eq(m.buildSesameUrls("M 31"), [base0 + "M%2031", base1 + "M%2031"], "空白は %20、全部のミラー分");
+eq(m.buildSesameUrls("  NGC 7000 ")[0], base0 + "NGC%207000", "前後の空白を落とす");
+eq(m.buildSesameUrls("a+b&c=d")[0], base0 + "a%2Bb%26c%3Dd", "+ & = を符号化する");
+eq(m.buildSesameUrls("../x?y#z")[0], base0 + "..%2Fx%3Fy%23z", "/ ? # を符号化する");
+eq(m.buildSesameUrls(""), null, "空");
+eq(m.buildSesameUrls("   "), null, "空白だけ");
+eq(m.buildSesameUrls("a\nb"), null, "制御文字");
+eq(m.buildSesameUrls(new Array(102).join("a")), null, "長すぎる名前");
+eq(m.buildSesameUrls(42), null, "文字列でない");
 
-console.log("sesameCurlArgs");
-var args = m.sesameCurlArgs("https://example.org/x", "/tmp/out.txt");
-check(args.indexOf("--proto") >= 0 && args[args.indexOf("--proto") + 1] === "=https", "--proto =https");
-check(args.indexOf("--proto-redir") >= 0 && args[args.indexOf("--proto-redir") + 1] === "=https", "--proto-redir =https（リダイレクトも https だけ）");
-check(args.indexOf("--fail") >= 0, "--fail（HTTP エラーを成功扱いにしない）");
-check(args.indexOf("--max-filesize") >= 0, "--max-filesize");
-check(args[args.length - 1] === "https://example.org/x", "URL は最後");
-check(args[args.indexOf("--output") + 1] === "/tmp/out.txt", "出力先");
-check(args.indexOf("-k") < 0 && args.indexOf("--insecure") < 0, "証明書の検証を切らない");
+console.log("isSecureSesameUrl / SESAME_BASE_URLS");
+check(m.SESAME_BASE_URLS.length >= 1, "基点が 1 つ以上ある");
+for (var i = 0; i < m.SESAME_BASE_URLS.length; i++) {
+   check(m.isSecureSesameUrl(m.SESAME_BASE_URLS[i] + "x"), "基点 " + i + " は https として通る");
+}
+var urls = m.buildSesameUrls("Sirius");
+for (var j = 0; j < urls.length; j++) check(m.isSecureSesameUrl(urls[j]), "組み立てた URL " + j + " は https");
+eq(m.isSecureSesameUrl("http://cds.unistra.fr/cgi-bin/nph-sesame/-oI/A?M31"), false, "http は通さない");
+eq(m.isSecureSesameUrl("HTTP://example.org/x"), false, "大文字の HTTP も通さない");
+eq(m.isSecureSesameUrl("ftp://example.org/x"), false, "ftp は通さない");
+eq(m.isSecureSesameUrl("//example.org/x"), false, "スキームなしは通さない");
+eq(m.isSecureSesameUrl(" https://example.org/x"), false, "先頭の空白つきは通さない");
+eq(m.isSecureSesameUrl("https://example.org"), false, "パスなしは通さない（基点は必ずパスを持つ）");
+eq(m.isSecureSesameUrl(null), false, "null");
 
 console.log("\n結果: " + passed + " passed, " + failed + " failed");
 process.exit(failed === 0 ? 0 : 1);
