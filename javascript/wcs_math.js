@@ -553,6 +553,62 @@ function computeCentroid(image, cx, cy, radius) {
    };
 }
 
+//============================================================================
+// CDS Sesame (object name -> coordinates)
+//
+// Pure functions only (no ExternalProcess), so the same code runs in PJSR and
+// in the Node.js unit tests. The caller launches curl with sesameCurlArgs()
+// and passes the response text to parseSesameResponse().
+//============================================================================
+
+var SESAME_BASE_URL = "https://cds.unistra.fr/cgi-bin/nph-sesame/-oI/A?";
+var SESAME_MAX_RESPONSE_BYTES = 65536;
+var SESAME_MAX_NAME_LENGTH = 100;
+
+// Returns the request URL, or null if the name is empty, too long or has control characters
+function buildSesameUrl(objectName) {
+   if (typeof objectName !== "string") return null;
+   var name = objectName.replace(/^\s+|\s+$/g, "");
+   if (name.length === 0 || name.length > SESAME_MAX_NAME_LENGTH) return null;
+   if (/[\u0000-\u001f\u007f]/.test(name)) return null;
+   return SESAME_BASE_URL + encodeURIComponent(name);
+}
+
+// curl arguments. HTTPS only, including redirects (CDS may forward to another
+// Sesame mirror). No shell is involved: the arguments are passed as a list.
+function sesameCurlArgs(url, outputFile) {
+   return [
+      "--silent", "--fail",
+      "--proto", "=https", "--proto-redir", "=https",
+      "--location", "--max-redirs", "3",
+      "--max-filesize", String(SESAME_MAX_RESPONSE_BYTES),
+      "--max-time", "10",
+      "--output", outputFile,
+      url
+   ];
+}
+
+// Parses the "%J" line (ICRS degrees) of a Sesame -oI response.
+// Returns { ra, dec } in degrees, or null if the response is not a valid Sesame
+// answer (empty, too long, an HTML page, no %J line, malformed or out-of-range numbers).
+function parseSesameResponse(text) {
+   if (typeof text !== "string") return null;
+   if (text.length === 0 || text.length > SESAME_MAX_RESPONSE_BYTES) return null;
+   if (/^\s*</.test(text)) return null;
+   var lines = text.split("\n");
+   for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].replace(/^\s+|\s+$/g, "");
+      if (line.indexOf("%J ") !== 0) continue;
+      var m = /^%J\s+([0-9]+(?:\.[0-9]+)?)\s+([+-]?[0-9]+(?:\.[0-9]+)?)(?:\s|$)/.exec(line);
+      if (!m) return null;
+      var ra = parseFloat(m[1]);
+      var dec = parseFloat(m[2]);
+      if (!(ra >= 0 && ra < 360 && dec >= -90 && dec <= 90)) return null;
+      return { ra: ra, dec: dec };
+   }
+   return null;
+}
+
 // Export for Node.js environment (ignored in PJSR)
 if (typeof module !== "undefined") {
    module.exports = {
@@ -566,6 +622,10 @@ if (typeof module !== "undefined") {
       solveMinNorm: solveMinNorm,
       WCSFitter: WCSFitter,
       computeCentroid: computeCentroid,
-      skyToPixel: skyToPixel
+      skyToPixel: skyToPixel,
+      buildSesameUrl: buildSesameUrl,
+      sesameCurlArgs: sesameCurlArgs,
+      parseSesameResponse: parseSesameResponse,
+      SESAME_BASE_URL: SESAME_BASE_URL
    };
 }

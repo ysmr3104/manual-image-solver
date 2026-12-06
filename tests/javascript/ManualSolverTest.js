@@ -1,7 +1,7 @@
 #engine v8
 
 //============================================================================
-// ManualSolverTest.js - ManualImageSolver の PJSR 統合テスト
+// ManualSolverTest.js - StarPinWCS の PJSR 統合テスト
 //
 // CLI から実行:
 //   /Applications/PixInsight/PixInsight.app/Contents/MacOS/PixInsight \
@@ -14,6 +14,7 @@
 //============================================================================
 
 #include "../../javascript/wcs_keywords.js"
+#include "../../javascript/wcs_math.js"
 
 function applyWCS(window, wcsResult) {
    var existingKw = window.keywords;
@@ -68,33 +69,26 @@ function computeCentroid(image, cx, cy, radius) {
    return { x: sumWX / sumW, y: sumWY / sumW };
 }
 
+// 本体（StarPinWCS.js）と同じ URL・curl 引数・応答の検査を使う（wcs_math.js）。
+// ExternalProcess の呼び出しだけがここに複製されている
 function searchObjectCoordinates(objectName) {
-   var encoded = objectName.replace(/ /g, "+");
-   var url = "http://cdsweb.u-strasbg.fr/cgi-bin/nph-sesame/-oI/A?" + encoded;
-   var tmpFile = File.systemTempDirectory + "/sesame_query.txt";
-   var P = new ExternalProcess;
-   P.start("curl", ["-s", "-o", tmpFile, "-m", "10", url]);
-   if (!P.waitForFinished(15000)) { P.kill(); return null; }
-   if (P.exitCode !== 0) return null;
-   if (!File.exists(tmpFile)) return null;
-   var content = "";
-   try { content = File.readTextFile(tmpFile); File.remove(tmpFile); } catch (e) { return null; }
-   var lines = content.split("\n");
-   for (var i = 0; i < lines.length; i++) {
-      var line = lines[i].trim();
-      if (line.indexOf("%J") === 0) {
-         var coords = line.substring(2).trim();
-         var eqIdx = coords.indexOf("=");
-         if (eqIdx > 0) coords = coords.substring(0, eqIdx).trim();
-         var parts = coords.split(/\s+/);
-         if (parts.length >= 2) {
-            var ra = parseFloat(parts[0]);
-            var dec = parseFloat(parts[1]);
-            if (!isNaN(ra) && !isNaN(dec)) return { ra: ra, dec: dec };
-         }
-      }
+   var url = buildSesameUrl(objectName);
+   if (url === null) return null;
+   var tmpFile = File.systemTempDirectory + "/starpinwcs_sesame_test_" + Date.now() + ".txt";
+   var content = null;
+   try {
+      var P = new ExternalProcess;
+      P.start("curl", sesameCurlArgs(url, tmpFile));
+      if (!P.waitForFinished(15000)) { P.kill(); return null; }
+      if (P.exitCode !== 0) return null;
+      if (!File.exists(tmpFile)) return null;
+      content = File.readTextFile(tmpFile);
+   } catch (e) {
+      return null;
+   } finally {
+      try { if (File.exists(tmpFile)) File.remove(tmpFile); } catch (e2) {}
    }
-   return null;
+   return parseSesameResponse(content);
 }
 
 //============================================================================
@@ -363,7 +357,7 @@ function testSesameSearch() {
 
 function main() {
    log("=".repeat(60));
-   log("ManualImageSolver 統合テスト");
+   log("StarPinWCS 統合テスト");
    log("=".repeat(60));
    log("");
 

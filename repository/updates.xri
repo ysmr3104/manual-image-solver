@@ -1,28 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <xri version="1.0">
    <description>
-      <title>Manual Image Solver</title>
-      <brief_description>Manual plate solver for PixInsight</brief_description>
+      <title>StarPinWCS</title>
+      <brief_description>Manual star-pinning WCS solver for PixInsight</brief_description>
    </description>
-   <platform os="all" arch="noarch" version="1.8.9:1.9.3">
-      <package fileName="ManualImageSolver-1.4.1.zip"
-               sha1="47b4b3dc819237e0eefcc1c5d02dc019b120b7f1"
-               type="script"
-               releaseDate="20260324">
-         <title>Manual Image Solver</title>
-         <description>
-            <p>Manual plate solver: interactively identify stars and compute a TAN-projection WCS solution.</p>
-         </description>
-      </package>
-   </platform>
    <platform os="all" arch="noarch" version="1.9.4:9.9.9">
-      <package fileName="ManualImageSolver-2.0.1.zip"
-               sha1="12e9287148d61b0ad88beb8099c328822a2bd916"
+      <package fileName="StarPinWCS-3.0.0.zip"
+               sha1="c0accca4b4597b263eed3d190e6c27534bc74d9c"
                type="script"
-               releaseDate="20260819">
-         <title>Manual Image Solver</title>
+               releaseDate="20261206">
+         <title>StarPinWCS</title>
          <description>
-            <p>Manual plate solver: interactively identify stars and compute a TAN-projection WCS solution.</p>
+            <p>Pin stars to their sky coordinates by hand and compute a WCS solution (formerly ManualImageSolver).</p>
          </description>
       </package>
    </platform>

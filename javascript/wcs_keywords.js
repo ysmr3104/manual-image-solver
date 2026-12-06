@@ -1,10 +1,10 @@
 //============================================================================
 // wcs_keywords.js - FITS WCS keyword utilities
 //
-// Shared by ManualImageSolver.js via #include.
+// Shared by StarPinWCS.js via #include.
 // PJSR-only (requires FITSKeyword class).
 //
-// Copyright (c) 2026 Manual Image Solver Project
+// Copyright (c) 2026 StarPinWCS Project
 //============================================================================
 
 // Check if a FITS keyword name is WCS-related

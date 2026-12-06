@@ -1,6 +1,6 @@
 # セットアップガイド
 
-Manual Image Solver のインストールと PixInsight への登録手順です。
+StarPinWCS（旧 Manual Image Solver）のインストールと PixInsight への登録手順です。
 
 ## 前提条件
 
@@ -28,19 +28,19 @@ git clone https://github.com/ysmr3104/manual-image-solver.git
 3. `manual-image-solver/javascript/` ディレクトリを選択
 4. **Done** で閉じる
 
-これで **Script > Astrometry > ManualImageSolver** がメニューに追加されます。PixInsight を再起動しても保持されます。
+これで **Script > ysmrastro > StarPinWCS** がメニューに追加されます。PixInsight を再起動しても保持されます。
 
 ### Run Script File で実行する場合
 
 登録せずに直接実行する場合:
 
 1. **Script > Run Script File...** を開く
-2. `manual-image-solver/javascript/ManualImageSolver.js` を選択
+2. `manual-image-solver/javascript/StarPinWCS.js` を選択
 
 ## 3. 使い方
 
 1. PixInsight で星野画像を開く
-2. **Script > Astrometry > ManualImageSolver** を起動
+2. **Script > ysmrastro > StarPinWCS** を起動
 3. Dialog 内で画像が表示される
 4. 画像上の星をクリックして選択（セントロイドスナップ付き）
 5. StarEditDialog で天体名検索または RA/DEC を直接入力

@@ -1,6 +1,8 @@
 [日本語](README.ja.md)
 
-# Manual Image Solver v1.4.1
+# StarPinWCS v3.0.0
+
+> **Renamed.** StarPinWCS was called "Manual Image Solver" (ManualImageSolver) up to version 2.0.1. The name was changed so that it cannot be confused with PixInsight's ImageSolver. The menu entry is now **Script > ysmrastro > StarPinWCS**. If you still have the old version installed, see [Removing the old ManualImageSolver](#removing-the-old-manualimagesolver). The GitHub repository keeps its old name, `manual-image-solver`.
 
 A manual plate solving tool for PixInsight. Manually identify stars on an image to compute and apply a WCS (World Coordinate System) using zenithal projections (TAN / ZEA / STG), including fisheye lens support.
 
@@ -47,15 +49,19 @@ When automatic plate solving with astrometry.net or PixInsight's ImageSolver fai
 1. Clone or download this repository
 2. In PixInsight, open **Script > Feature Scripts...**
 3. Click **Add** and select the `manual-image-solver/javascript/` directory
-4. Click **Done** — **Script > Astrometry > ManualImageSolver** will appear in the menu
+4. Click **Done** — **Script > ysmrastro > StarPinWCS** will appear in the menu
 
-No Python or external packages required.
+No Python or external packages required. The only external program is `curl`, started when you press **Search** to look up an object name through CDS Sesame (HTTPS only). The package includes `README.txt`, which lists every external program, network connection and file the script uses.
+
+### Removing the old ManualImageSolver
+
+The update repository no longer distributes ManualImageSolver, and PixInsight does not remove an installed copy by itself. Delete the `src/scripts/ManualImageSolver` folder inside the PixInsight installation folder (on macOS, usually `/Applications/PixInsight/src/scripts/ManualImageSolver`) and restart PixInsight. Your saved session is kept: StarPinWCS falls back to the old settings key while the new one is empty.
 
 ## Usage
 
 ### 1. Launch the Script
 
-Open the target image in PixInsight and run **Script > Astrometry > ManualImageSolver**.
+Open the target image in PixInsight and run **Script > ysmrastro > StarPinWCS**.
 
 The dialog opens with a stretched preview of the image and the catalog browser panel on the right.
 

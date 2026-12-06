@@ -3,7 +3,7 @@
 //
 // 実行方法: node tests/javascript/test_parse_coords.js
 //
-// ManualImageSolver.js から座標パース関数を抽出してテスト。
+// StarPinWCS.js から座標パース関数を抽出してテスト。
 // PJSR 環境外で動作するため、関数を直接定義。
 //============================================================================
 
@@ -51,12 +51,12 @@ function test(name, fn) {
 }
 
 //============================================================================
-// 座標パース関数（ManualImageSolver.js から抽出）
+// 座標パース関数（StarPinWCS.js から抽出）
 //
-// 警告: 以下の関数は ManualImageSolver.js の実装をコピーしたものです。
+// 警告: 以下の関数は StarPinWCS.js の実装をコピーしたものです。
 // 本体側を修正した場合はこちらも同期してください。
-//   - parseRAInput()    → ManualImageSolver.js 内 parseRAInput
-//   - parseDECInput()   → ManualImageSolver.js 内 parseDECInput
+//   - parseRAInput()    → StarPinWCS.js 内 parseRAInput
+//   - parseDECInput()   → StarPinWCS.js 内 parseDECInput
 //   - midtonesTransferFunction() → wcs_math.js 内 midtonesTransferFunction
 //============================================================================
 
@@ -296,7 +296,7 @@ test("MTF: 単調増加", function () {
 // parseRAInput ↔ raToHMS 往復テスト
 //============================================================================
 
-// raToHMS を定義（ManualImageSolver.js と同一）
+// raToHMS を定義（StarPinWCS.js と同一）
 function raToHMS(raDeg) {
    var ra = raDeg;
    while (ra < 0) ra += 360.0;

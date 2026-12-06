@@ -1,19 +1,19 @@
 #engine v8
 
-#feature-id    ManualImageSolver : Astrometry > ManualImageSolver | ysmrastro > ManualImageSolver
+#feature-id    StarPinWCS : ysmrastro > StarPinWCS
 #feature-info  Manual plate solver: interactively identify stars in a PJSR dialog \
    and compute a TAN-projection WCS solution, then apply it to the active image.
 
 //----------------------------------------------------------------------------
-// ManualImageSolver.js - PixInsight JavaScript Runtime (PJSR) Script
+// StarPinWCS.js - PixInsight JavaScript Runtime (PJSR) Script
 //
-// Manual Image Solver: Manually identify stars in a native PJSR Dialog,
+// StarPinWCS: Manually identify stars in a native PJSR Dialog,
 // compute a TAN-projection WCS, and apply it to the active image.
 //
-// Copyright (c) 2026 Manual Image Solver Project
+// Copyright (c) 2026 StarPinWCS Project
 //----------------------------------------------------------------------------
 
-#define VERSION "2.0.1"
+#define VERSION "3.0.0"
 
 
 #include "wcs_math.js"
@@ -22,7 +22,7 @@
 
 CoreApplication.ensureMinimumVersion( 1, 9, 4 );
 
-#define TITLE "Manual Image Solver"
+#define TITLE "StarPinWCS"
 
 // Maximum bitmap edge size (memory optimization)
 #define MAX_BITMAP_EDGE 2048
@@ -268,7 +268,7 @@ function applyWCSToImage(targetWindow, wcsResult, imageWidth, imageHeight, proje
       CoreApplication.versionMinor,
       CoreApplication.versionRelease);
    view.setPropertyValue("PCL:AstrometricSolution:CreatorApplication", creatorApp, PropertyType.String, attrs);
-   view.setPropertyValue("PCL:AstrometricSolution:CreatorModule", "ManualImageSolver " + VERSION, PropertyType.String, attrs);
+   view.setPropertyValue("PCL:AstrometricSolution:CreatorModule", "StarPinWCS " + VERSION, PropertyType.String, attrs);
 
    // NOTE: Do NOT call regenerateAstrometricSolution() here.
    // The caller (doApply) writes spline control points first, then regenerates.
@@ -328,47 +328,37 @@ function setCustomControlPoints(window, wcsResult, starPairs, imageWidth, imageH
 }
 
 //============================================================================
-// Sesame object name search (ExternalProcess + curl)
+// Sesame object name search (ExternalProcess + curl, HTTPS only)
+//
+// The URL, curl arguments and response parsing live in wcs_math.js so that the
+// unit tests exercise the same code.
 //============================================================================
 
 function searchObjectCoordinates(objectName) {
-   var encoded = objectName.replace(/ /g, "+");
-   var url = "http://cdsweb.u-strasbg.fr/cgi-bin/nph-sesame/-oI/A?" + encoded;
-   var tmpFile = File.systemTempDirectory + "/sesame_query.txt";
+   var url = buildSesameUrl(objectName);
+   if (url === null) return null;
 
-   var P = new ExternalProcess;
-   P.start("curl", ["-s", "-o", tmpFile, "-m", "10", url]);
-   if (!P.waitForFinished(15000)) {
-      P.kill();
-      return null;
-   }
-   if (P.exitCode !== 0) return null;
-   if (!File.exists(tmpFile)) return null;
+   // Unique name: concurrent runs and stale files must not be mixed up
+   var tmpFile = File.systemTempDirectory + "/starpinwcs_sesame_" +
+      Date.now() + "_" + Math.floor(Math.random() * 1e9) + ".txt";
 
-   var content = "";
+   var content = null;
    try {
+      var P = new ExternalProcess;
+      P.start("curl", sesameCurlArgs(url, tmpFile));
+      if (!P.waitForFinished(15000)) {
+         P.kill();
+         return null;
+      }
+      if (P.exitCode !== 0) return null;
+      if (!File.exists(tmpFile)) return null;
       content = File.readTextFile(tmpFile);
-      File.remove(tmpFile);
    } catch (e) {
       return null;
+   } finally {
+      try { if (File.exists(tmpFile)) File.remove(tmpFile); } catch (e2) {}
    }
-
-   var lines = content.split("\n");
-   for (var i = 0; i < lines.length; i++) {
-      var line = lines[i].trim();
-      if (line.indexOf("%J") === 0) {
-         var coords = line.substring(2).trim();
-         var eqIdx = coords.indexOf("=");
-         if (eqIdx > 0) coords = coords.substring(0, eqIdx).trim();
-         var parts = coords.split(/\s+/);
-         if (parts.length >= 2) {
-            var ra = parseFloat(parts[0]);
-            var dec = parseFloat(parts[1]);
-            if (!isNaN(ra) && !isNaN(dec)) return { ra: ra, dec: dec };
-         }
-      }
-   }
-   return null;
+   return parseSesameResponse(content);
 }
 
 //============================================================================
@@ -1152,7 +1142,11 @@ constructor(parent, starIndex, starData) {
 // Session save/restore
 //============================================================================
 
-#define SETTINGS_KEY "ManualImageSolver/sessionData"
+#define SETTINGS_KEY "StarPinWCS/sessionData"
+// Key used before the rename (ManualImageSolver 2.x). Read as a fallback while the
+// new key is empty, so that a saved session survives the upgrade. It is never
+// written or removed by this script.
+var PRE_RENAME_SESSION_KEY = "ManualImageSolver/sessionData";
 
 // Save session data to Settings
 function saveSession(imageId, imageWidth, imageHeight, stretchMode, starPairs, rotationAngle, smoothness, suggestEnabled, magLimit, projectionType) {
@@ -1187,6 +1181,7 @@ function saveSession(imageId, imageWidth, imageHeight, stretchMode, starPairs, r
 // On success: parsed object, on failure: null
 function loadSession() {
    var raw = Settings.read(SETTINGS_KEY, DataType.String);
+   if (!raw || raw.length === 0) raw = Settings.read(PRE_RENAME_SESSION_KEY, DataType.String);
    if (!raw || raw.length === 0) return null;
    try {
       var data = JSON.parse(raw);
