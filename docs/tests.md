@@ -1,4 +1,4 @@
-# Manual Image Solver テスト手順書
+# StarPinWCS テスト手順書
 
 ## テスト階層
 
@@ -100,7 +100,7 @@ PixInsight コンソール:
 #### テスト A: 基本動作確認
 
 1. PixInsight で星野画像を開く
-2. **Script > Astrometry > ManualImageSolver** を起動
+2. **Script > ysmrastro > StarPinWCS** を起動
 3. 画像コンボボックスで対象画像が選択されていることを確認
 4. 画像プレビューが表示されることを確認
 5. ズームボタン（Fit / 1:1 / + / −）が動作することを確認
@@ -139,7 +139,7 @@ PixInsight コンソール:
 
 #### テスト D: 精度検証
 
-1. 既知の WCS 解がある画像で ManualImageSolver を実行
+1. 既知の WCS 解がある画像で StarPinWCS を実行
 2. 6星以上を登録して Solve
 3. 以下を確認:
    - RMS 残差が 1 arcsec 以下

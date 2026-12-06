@@ -1,19 +1,21 @@
-# Manual Image Solver プロジェクトガイド
+# StarPinWCS プロジェクトガイド
 
 ## 1. プロジェクト構成
 
 ```
 manual-image-solver/
 ├── javascript/
-│   ├── ManualImageSolver.js       # PJSR メイン（ネイティブ Dialog で全操作完結）
+│   ├── StarPinWCS.js              # PJSR メイン（ネイティブ Dialog で全操作完結）
 │   ├── wcs_math.js                # WCS 数学関数（PJSR + Node.js 両対応）
 │   ├── wcs_keywords.js            # FITS WCS キーワードユーティリティ（PJSR 専用）
-│   └── catalog_data.js            # 組み込みカタログデータ（PJSR + Node.js 両対応）
+│   ├── catalog_data.js            # 組み込みカタログデータ（PJSR + Node.js 両対応）
+│   └── README.txt                 # 同梱ドキュメント（外部プログラム・通信先・書き込むファイル）。ビルドで zip に入る
 ├── tests/
 │   └── javascript/
 │       ├── test_wcs_math.js       # Node.js 単体テスト（WCS 数学関数）
 │       ├── test_parse_coords.js   # Node.js 単体テスト（座標パース + MTF）
 │       ├── test_catalog_data.js   # Node.js 単体テスト（カタログデータ整合性）
+│       ├── test_sesame.js         # Node.js 単体テスト（Sesame の URL・curl 引数・応答の検査）
 │       └── ManualSolverTest.js    # PJSR 統合テスト
 ├── docs/
 │   ├── setup.md                   # セットアップガイド
@@ -22,7 +24,7 @@ manual-image-solver/
 │   ├── tests.md                   # テスト手順書
 │   └── images/                    # スクリーンショット
 ├── repository/
-│   ├── ManualImageSolver-x.x.x.zip  # PixInsight リポジトリ配布用 ZIP
+│   ├── StarPinWCS-x.x.x.zip         # PixInsight リポジトリ配布用 ZIP
 │   └── updates.xri                  # PixInsight アップデート定義
 ├── build-release.sh               # リリースビルドスクリプト
 └── .gitignore

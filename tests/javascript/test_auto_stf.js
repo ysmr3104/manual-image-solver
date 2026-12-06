@@ -10,7 +10,7 @@
 var fs = require("fs");
 var path = require("path");
 
-var SOURCE = path.join(__dirname, "../../javascript/ManualImageSolver.js");
+var SOURCE = path.join(__dirname, "../../javascript/StarPinWCS.js");
 
 var passed = 0;
 var failed = 0;
@@ -56,7 +56,7 @@ function test(name, fn) {
 //============================================================================
 // 検査対象の算術部分
 //
-// 警告: 以下は ManualImageSolver.js の computeAutoSTF() から
+// 警告: 以下は StarPinWCS.js の computeAutoSTF() から
 // 統計取得（image.median() / image.MAD()）を外したものです。
 // 本体側を修正した場合はこちらも同期してください。
 // 下の「本体との同期」テストが、代表的な取り違えは静的に検出します。

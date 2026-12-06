@@ -1,4 +1,4 @@
-# Manual Image Solver 技術仕様書
+# StarPinWCS 技術仕様書
 
 ## 目次
 
@@ -19,7 +19,7 @@
 
 ## 1. 概要
 
-Manual Image Solver は、PixInsight の PJSR（PixInsight JavaScript Runtime）で動作する手動プレートソルブスクリプトです。ユーザーが画像上の星を手動で同定し、天頂投影法（TAN / ZEA / STG）から選択した WCS（World Coordinate System）を算出して画像に適用します。
+StarPinWCS（旧 Manual Image Solver）は、PixInsight の PJSR（PixInsight JavaScript Runtime）で動作する手動プレートソルブスクリプトです。ユーザーが画像上の星を手動で同定し、天頂投影法（TAN / ZEA / STG）から選択した WCS（World Coordinate System）を算出して画像に適用します。
 
 ### 対象ユースケース
 
@@ -369,9 +369,12 @@ UI のメインダイアログ下部にある NumericControl（0.0000 〜 0.0500
 
 ## 8. 天体名検索（CDS Sesame）
 
-- URL: `http://cdsweb.u-strasbg.fr/cgi-bin/nph-sesame/-oI/A?<name>`
-- curl でリクエスト（タイムアウト 10秒）
-- レスポンスの `%J` 行から RA/DEC（度数）を抽出
+- URL: `https://cds.unistra.fr/cgi-bin/nph-sesame/-oI/A?<name>`（名前は `encodeURIComponent`、100 文字まで、制御文字は拒否）
+- curl でリクエスト。HTTPS のみ（`--proto =https --proto-redir =https`、リダイレクトは 3 回まで、`--fail`、`--max-filesize 65536`、タイムアウト 10 秒）。シェルは通さず引数リストで渡す
+- CDS が別の Sesame ミラー（2026-12-06 時点で `vizier.cfa.harvard.edu`）へ HTTPS で転送することがある。`-L` が無いと 302 の HTML を受け取って空振りする（2.0.1 までの検索が実際にそうだった）
+- 応答は使う前に検査する: 64 KiB 以下、HTML でない、`%J` 行の RA が [0, 360)・Dec が [−90, +90] の小数。満たさなければ「見つからない」
+- 一時ファイルは `starpinwcs_sesame_<時刻>_<乱数>.txt`（検索のたびに別名。読んだら、失敗時も含めて消す）
+- URL・引数・検査は `wcs_math.js` の `buildSesameUrl` / `sesameCurlArgs` / `parseSesameResponse`。Node の単体テスト（`test_sesame.js`）と PJSR の統合テストが同じ関数を使う
 - オフライン時は RA/DEC 直接入力で対応
 
 ## 9. UI 設計

@@ -4,16 +4,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## プロジェクト概要
 
-Manual Image Solver は手動プレートソルブツール。Python 不要、PixInsight の PJSR ネイティブ Dialog 内で全操作が完結する純粋 JavaScript 実装:
+StarPinWCS（旧 Manual Image Solver、2.0.1 まで）は手動プレートソルブツール。名前は PixInsight の ImageSolver と紛らわしいため 3.0.0 で改名した（CPD ルール 7.4）。GitHub のリポジトリ名は `manual-image-solver` のまま。Python 不要、PixInsight の PJSR ネイティブ Dialog 内で全操作が完結する純粋 JavaScript 実装:
 
-1. **ManualImageSolver.js** (PJSR): メインスクリプト。画像表示、星クリック選択、セントロイド計算、WCS フィッティング、WCS 適用を全て PJSR Dialog 内で実行
+1. **StarPinWCS.js** (PJSR): メインスクリプト。画像表示、星クリック選択、セントロイド計算、WCS フィッティング、WCS 適用を全て PJSR Dialog 内で実行
 2. **wcs_math.js**: TAN投影、WCSFitter、セントロイド計算の数学ライブラリ（PJSR + Node.js 両対応）
 
 ```
 PixInsight（PJSR ネイティブ、外部プロセス不要）
 ┌─────────────────────────────────────────────┐
 │ 1. 画像を開く                                │
-│ 2. Script > Astrometry > ManualImageSolver    │
+│ 2. Script > ysmrastro > StarPinWCS            │
 │ 3. Dialog 内で画像表示 + 星クリック + 座標入力  │
 │ 4. Solve（WCS フィッティング）                │
 │ 5. Apply to Image（WCS キーワード適用）       │
@@ -30,6 +30,9 @@ node tests/javascript/test_wcs_math.js
 # Node.js 単体テスト実行（座標パース + MTF）
 node tests/javascript/test_parse_coords.js
 
+# Node.js 単体テスト実行（Sesame の URL・curl 引数・応答の検査）
+node tests/javascript/test_sesame.js
+
 # PJSR 統合テスト実行（PixInsight 1.9.4+、V8 エンジン）
 /Applications/PixInsight/PixInsight.app/Contents/MacOS/PixInsight \
   -n --automation-mode --no-splash \
@@ -41,9 +44,9 @@ node tests/javascript/test_parse_coords.js
 
 ### PJSR ネイティブ構成（JavaScript のみ）
 
-- **`javascript/wcs_math.js`**: WCS 数学ライブラリ。`#include` で ManualImageSolver.js に取り込み。**PJSR と Node.js の両方**で動作する純粋 JavaScript。`var` 宣言・ES5 スタイルが必須（PJSR は `let`/`const`/アロー関数を未サポート）。コード内の変数名・関数名・コメント・コンソール出力（`console.writeln`）は全て英語で記述する。
-- **`javascript/wcs_keywords.js`**: FITS WCS キーワードユーティリティ（`isWCSKeyword`, `makeFITSKeyword`）。ManualImageSolver.js から `#include` で共有。PJSR 専用。
-- **`javascript/ManualImageSolver.js`**: メインスクリプト。全 UI を PJSR Dialog で構築。
+- **`javascript/wcs_math.js`**: WCS 数学ライブラリ。`#include` で StarPinWCS.js に取り込み。**PJSR と Node.js の両方**で動作する純粋 JavaScript。`var` 宣言・ES5 スタイルが必須（PJSR は `let`/`const`/アロー関数を未サポート）。コード内の変数名・関数名・コメント・コンソール出力（`console.writeln`）は全て英語で記述する。
+- **`javascript/wcs_keywords.js`**: FITS WCS キーワードユーティリティ（`isWCSKeyword`, `makeFITSKeyword`）。StarPinWCS.js から `#include` で共有。PJSR 専用。
+- **`javascript/StarPinWCS.js`**: メインスクリプト。全 UI を PJSR Dialog で構築。
   - `ImagePreviewControl` (ScrollBox): スクロール状態を手動管理（scrollX/scrollY）、ズーム/パン/クリック/表示回転
   - `StarEditDialog` (Dialog): 天体名入力 + Sesame 検索 + RA/DEC 入力
   - `ManualSolverDialog` (Dialog): メイン UI（ツールバー + 画像 + 星テーブル + ボタン）
@@ -53,7 +56,7 @@ node tests/javascript/test_parse_coords.js
 - **ストレッチモード切替**: None / Linked / Unlinked の3モードを PushButton で切替。median + MAD ベースの STF → MTF で Bitmap 生成
 - **表示回転**: 0°/90°/180°/270° の表示回転。元の Bitmap（`bitmap`）とは別に回転済み `displayBitmap` を保持。クリック座標は `displayToImage()` で逆回転して元画像座標に変換。マーカーは `imageToDisplay()` で回転表示。座標変換は連続座標系（ピクセル中心ではなく画像領域の端を基準）で計算
 - **ソート可能な星テーブル**: RA と DEC を独立した列で表示（7列構成）、`headerSorting = true` でヘッダクリックソート対応。ソート後も `#` 列のゼロパディング番号から元インデックスを解決
-- **セッション保存・復元**: Settings API（キー: `ManualImageSolver/sessionData`）で星ペアデータ・ストレッチモード・回転角度を自動保存。再起動時に復元提案
+- **セッション保存・復元**: Settings API（キー: `StarPinWCS/sessionData`。改名前の `ManualImageSolver/sessionData` は、新しいキーが空のときに 1 回だけ読む）で星ペアデータ・ストレッチモード・回転角度を自動保存。再起動時に復元提案
 - **Export / Import**: 星ペアデータを JSON ファイルに書き出し・読み込み。他画像や作業引き継ぎに利用可能
 - **クリック＝星選択、ドラッグ＝パン**: モード切替不要。4px の DRAG_THRESHOLD でクリックとドラッグを自動判別
 - **ズーム**: 1:1 ズームボタン、19段階の細かいズームレベル（1/16x ～ 8x）、画面中心基準ズーム、マウスホイールはカーソル位置基準ズーム
@@ -81,6 +84,14 @@ node tests/javascript/test_parse_coords.js
 - **Node.js 単体テスト**: WCS 数学関数の精度検証（`test_wcs_math.js`）、座標パース・MTF（`test_parse_coords.js`）
 - **PJSR 統合テスト**: WCS キーワード適用、セントロイド計算、Sesame 検索（PixInsight コンソールで実行）
 - **E2E テスト（手動）**: 実画像での座標精度確認
+
+## 配布物と CPD ルール
+
+PixInsight 開発チームの Certified PixInsight Developer Program Rules に合わせる。**配布物に外部プログラム・通信・書き込みを足したら、`javascript/README.txt`（zip に同梱）を同時に直す**（規則 6.1）。
+
+- 外部プログラムは `curl`（天体名検索のみ）。通信は CDS Sesame への HTTPS のみで、応答は使う前に検査する（規則 5.3・6.3）
+- 名前は PixInsight のツールと紛らわしくしない（規則 7.4）。メニューは `ysmrastro > StarPinWCS` のみ
+- 署名は署名機の上で `PI_SIGN_HOST=local tools/sign.sh` を Claude が実行できる（pixinsight-handbook の `docs/release.md`）
 
 ## 外部依存
 
