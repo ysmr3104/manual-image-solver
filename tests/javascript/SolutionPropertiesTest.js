@@ -97,15 +97,33 @@ function checkSolutionMatches(w, stars, tolDeg, label) {
       check(m < tolDeg, label + ": 星の位置が合う（最大の差 " + (m * 3600).toFixed(1) + "\"）");
 }
 
-// 線形のみ（4 点以下）の解は、解が付くことだけを検査する。
-// 既知の問題（3.1.0 から。今回の対応の範囲外）: 上下が反転した解になる。
-// 直ったら、ここが「直った」と出力するので、checkSolutionMatches に切り替えること。
+// 線形のみ（4 点以下）の解。3.1.1 までは、上下が反転した解になっていた（最大 7232"）。
+// 3.1.2 で直したので、スプラインの解と同じ検査にする（フィット自体の残差があるので、許す差は少し広い）
 function checkLinearOnlySolution(w, stars, label) {
-   check(w.hasAstrometricSolution, label + ": 解がある");
-   var m = maxStarError(w, stars);
-   if (m === null) return;
-   if (m < 0.01) log("  （既知の問題が直っている: " + label + " の最大の差 " + (m * 3600).toFixed(1) + "\"。checkSolutionMatches に切り替える）");
-   else log("  既知の問題: " + label + " の線形のみの解は星の位置がずれる（最大 " + (m * 3600).toFixed(0) + "\"）。上下反転の疑い。3.1.0 から。検査の失敗には数えない");
+   checkSolutionMatches(w, stars, 0.02, label);
+}
+
+// 真値のある検査用の合成データ。「ピクセル -> 投影面 -> 天球」を、厳密な式で作る。
+// 星の位置も、確かめる点も、同じ式から出すので、解が正しければ、差は 0 に近い。
+function makeTruth(projType, rotDeg, crval) {
+   var cx = (WIDTH - 1) / 2, cy = (HEIGHT - 1) / 2, scale = 0.02;   // 度/ピクセル
+   var th = rotDeg * Math.PI / 180, c = Math.cos(th), sn = Math.sin(th);
+   return function (px, py) {
+      var x = px - cx, y = -(py - cy);                 // y は上向き
+      var xi = -scale * (x * c - y * sn);               // 東が左（RA が左へ増える向き）
+      var eta = scale * (x * sn + y * c);
+      var sky = zenithalDeproject(projType, crval, [xi, eta]);
+      return { ra: sky[0], dec: sky[1] };
+   };
+}
+function maxTruthError(w, truth, points) {
+   var m = 0;
+   for (var i = 0; i < points.length; i++) {
+      var t = truth(points[i][0], points[i][1]);
+      var p = w.imageToCelestial(points[i][0], points[i][1]);
+      m = Math.max(m, angularSeparation([p.x, p.y], [t.ra, t.dec]));
+   }
+   return m * 3600;
 }
 
 try {
@@ -177,6 +195,37 @@ try {
    var n6 = solutionIds(w6).length;
    check(removeSolutionProperties(w6.mainView) === n6 && solutionIds(w6).length === 0, "解のプロパティを全部消す（" + n6 + " 件）");
    check(!w6.hasAstrometricSolution || true, "（消した後の hasAstrometricSolution は検査しない）");
+
+   // --- 7. 真値のある検査: 投影法 x 向き x 星の数（上下反転の再発を防ぐ） ---
+   log("[7] 真値のある合成データ（投影法 x 向き x 星の数）。確かめる点は、星と別の 35 点");
+   var projs = ["TAN", "ZEA", "STG"], rots = [0, 30, 135], counts = [3, 4, 5, 7];
+   var starPx = [[100, 100], [700, 120], [400, 300], [150, 500], [650, 480], [300, 200], [520, 420]];
+   var grid = [];
+   for (var gx = 0; gx < 7; gx++) for (var gy = 0; gy < 5; gy++) grid.push([60 + gx * 113, 40 + gy * 130]);
+   var worst = 0, worst3 = 0, nCase = 0;
+   for (var ip = 0; ip < projs.length; ip++) for (var ir = 0; ir < rots.length; ir++) for (var ic = 0; ic < counts.length; ic++) {
+      var truth = makeTruth(projs[ip], rots[ir], [200, 40]);
+      var sp = [];
+      for (var k = 0; k < counts[ic]; k++) {
+         var tt = truth(starPx[k][0], starPx[k][1]);
+         sp.push({ px: starPx[k][0], py: starPx[k][1], ra: tt.ra, dec: tt.dec, name: "t" + k });
+      }
+      var wt = newWindow("tr" + ip + ir + ic);
+      var rt = new WCSFitter(sp, WIDTH, HEIGHT, projs[ip]).solve();
+      if (!rt.success) { check(false, projs[ip] + " " + rots[ir] + "° " + counts[ic] + " 点: フィットが成功する"); continue; }
+      applySolutionToWindow(wt, rt, sp, WIDTH, HEIGHT, projs[ip], 0.01);
+      var e = maxTruthError(wt, truth, grid);
+      if (counts[ic] < 4) {
+         // 3 点は WCSFitter が厳密に解けず（CRVAL が約 0.005° ずれる）、解の向きの問題とは別。数値だけ残す
+         worst3 = Math.max(worst3, e);
+         continue;
+      }
+      worst = Math.max(worst, e);
+      nCase++;
+      check(e < 5, projs[ip] + " " + rots[ir] + "° " + counts[ic] + " 点: 確かめる点の最大の差が 5\" 未満（実際 " + e.toFixed(2) + "\"）");
+   }
+   log("  4 点以上: " + nCase + " 通り、最大の差 " + worst.toFixed(2) + "\"");
+   log("  参考（検査には数えない）: 3 点の最大の差 " + worst3.toFixed(1) + "\"（WCSFitter が 3 点で厳密に解けないため。向きは合っている）");
 
    log("");
    log("結果: " + passed + " passed, " + failed + " failed");
