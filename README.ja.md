@@ -1,6 +1,6 @@
 [English](README.md)
 
-# StarPinWCS v3.1.2
+# StarPinWCS v3.1.3
 
 > **改名しました。** StarPinWCS は 2.0.1 まで「Manual Image Solver」（ManualImageSolver）という名前でした。PixInsight の ImageSolver と紛らわしいため改名しました。メニューは **Script > ysmrastro > StarPinWCS** です。古い版が入っている場合は、[旧 ManualImageSolver の消し方](#旧-manualimagesolver-の消し方)を見てください。GitHub のリポジトリ名も、2026-12-07 に `manual-image-solver` から `star-pin-wcs` に改めました（旧 URL は転送されます）。
 
@@ -22,7 +22,7 @@ astrometry.net や PixInsight の ImageSolver による自動プレートソル�
 - **19 段階ズーム**: マウスホイール（マウス位置中心）、Fit / 1:1 ボタン、+/- ボタン
 - **表示回転**: 縦構図画像向けに 90°/180°/270° の表示回転（座標は正しく処理される）
 - **ソート可能な星テーブル**: RA と DEC を別列に分離、ヘッダクリックでソート — 誤同定の発見が容易に
-- **天の極対応**: CRVAL 推定に 3D 単位ベクトル平均を使用し、天の極を含む画像に正しく対応（最大 15 回反復で高精度収束）
+- **天の極対応**: CRVAL 推定に 3D 単位ベクトル平均を使用し、天の極を含む画像に正しく対応（定数項つきの当てはめなので、星が画像の片側に寄っていても収束する）
 - **魚眼・広角レンズ対応**: **Projection** ComboBox で TAN（gnomonic）、ZEA（等面積）、STG（ステレオ）の3投影法から選択可能
 - **Smoothness 調整**: SplineWorldTransformation の平滑化係数を 0〜0.05 で調整可能。デフォルト 0.01 でリセットボタン付き
 - **AnnotateImage 対応改善**: 制御点を星点のみで生成（旧版 ManualImageSolver 方式）し、星座線のずれを解消

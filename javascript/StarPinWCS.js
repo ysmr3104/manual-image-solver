@@ -13,7 +13,7 @@
 // Copyright (c) 2026 StarPinWCS Project
 //----------------------------------------------------------------------------
 
-#define VERSION "3.1.2"
+#define VERSION "3.1.3"
 
 
 #include "wcs_math.js"
