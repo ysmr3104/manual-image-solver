@@ -77,6 +77,8 @@ node tests/javascript/test_sesame.js
 - **CRVAL の 3D ベクトル平均**: 天球上の 3D 単位ベクトル（cos(DEC)cos(RA), cos(DEC)sin(RA), sin(DEC)）の平均から CRVAL を決定。従来の「RA の 2D ベクトル平均 + DEC 算術平均」では天の極を含む画像（RA が 360° に渡る）で CRVAL が大幅にずれていた。
 - **オートストレッチ**: median + MAD ベースの STF パラメータ → MTF（中間調転送関数）で Bitmap 生成。大画像は MAX_BITMAP_EDGE (2048px) に縮小。
 - **座標パース**: `parseRAInput()` は HMS (スペース/コロン区切り) と度数の両方を受け付け。`parseDECInput()` は ±DMS と度数の両方。
+- **解の識別（3.1.1、CPD ルールへの追加条件）**: `applyWCSToImage()` は書き込む前に `removeSolutionProperties()` で、`AstrometricSolution:*` と `PCL:AstrometricSolution:*`（と `Transformation_ImageToProjection`）をすべて消す。PixInsight 1.9.6 は新形式のブロック（`AstrometricSolution:*`）を旧名（`PCL:AstrometricSolution:*`）より優先し、来歴（CreatorModule・Catalog）もそこから読むので、ImageSolver の解が残ると StarPinWCS の解が ImageSolver のものに見える。書き込みは従来どおり旧名で行い、`regenerateAstrometricSolution()` が新形式に変換する（そのとき旧名の来歴は消える）。**変換後に `AstrometricSolution:CreatorModule` が `"StarPinWCS " + VERSION` かを `ensureSolutionCreator()` で確かめ、違えば書く。** 「適用」の一連の流れは `applySolutionToWindow()` にまとめてあり、ダイアログと `tests/javascript/SolutionPropertiesTest.js` が同じ関数を使う（テストは `STARPINWCS_NO_MAIN` を定義してから本体を `#include` する）
+- **既知の問題（3.1.0 から、未対応）: 線形のみ（星 4 点以下）の解は、上下が反転する。** 5 点以上（スプライン）は正しい。`SolutionPropertiesTest.js` が数値を出力する（合成データで最大 7232″）
 - **SplineWorldTransformation（星点のみ方式）**: SIP 多項式・歪みベクトルを廃止し、星点のみを TPS（Thin Plate Spline）制御点として書き込む（旧版 Andrés del Pozo 版と同方式）。スプライン設定プロパティ（RBFType, SplineOrder 等）6つ + 制御点プロパティ2つの計8プロパティを全て書き込む必要がある。**重要**: `ControlPoints:Weights` は PixInsight の SplineWorldTransformation に存在しない非標準プロパティであり、書き込むとバリデーションエラーになる。Smoothness は UI の NumericControl（0.0000〜0.0500、デフォルト 0.01）で設定。
 
 ## テスト方針

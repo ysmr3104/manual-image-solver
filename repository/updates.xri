@@ -5,11 +5,12 @@
       <brief_description>Manual star-pinning WCS solver for PixInsight</brief_description>
    </description>
    <platform os="all" arch="noarch" version="1.9.4:9.9.9">
-      <package fileName="StarPinWCS-3.1.0.zip"
-               sha1="69c4f518af5f20fdf1be1c40479d4f4185f90c04"
+      <package fileName="StarPinWCS-3.1.1.zip"
+               sha1="837d441e3588739e2e314e0f9cbaacdb756de568"
                type="script"
-               releaseDate="20261206">
+               releaseDate="20261207">
          <title>StarPinWCS</title>
+         <remove>src/scripts/ManualImageSolver,src/scripts/SplitImageSolver</remove>
          <description>
             <p>Pin stars to their sky coordinates by hand and compute a WCS solution (formerly ManualImageSolver).</p>
          </description>

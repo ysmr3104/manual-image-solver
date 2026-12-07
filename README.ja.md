@@ -1,6 +1,6 @@
 [English](README.md)
 
-# StarPinWCS v3.1.0
+# StarPinWCS v3.1.1
 
 > **改名しました。** StarPinWCS は 2.0.1 まで「Manual Image Solver」（ManualImageSolver）という名前でした。PixInsight の ImageSolver と紛らわしいため改名しました。メニューは **Script > ysmrastro > StarPinWCS** です。古い版が入っている場合は、[旧 ManualImageSolver の消し方](#旧-manualimagesolver-の消し方)を見てください。GitHub のリポジトリ名は `manual-image-solver` のままです。
 
@@ -56,7 +56,7 @@ Python や外部パッケージのインストールは不要です。
 
 ### 旧 ManualImageSolver の消し方
 
-更新リポジトリは ManualImageSolver を配信しなくなりましたが、PixInsight は入っているものを自動では消しません。PixInsight のインストール先の `src/scripts/ManualImageSolver` フォルダ（macOS では通常 `/Applications/PixInsight/src/scripts/ManualImageSolver`）を削除し、PixInsight を再起動してください。保存してあった作業は引き継がれます（StarPinWCS は新しい設定キーが空のあいだ、古い設定キーを読みます）。
+更新リポジトリは ManualImageSolver を配信しなくなりました。StarPinWCS 3.1.1 以降を更新で入れると、入っている ManualImageSolver（と SplitImageSolver）は自動で消えます。更新以外で入れた場合は、PixInsight のインストール先の `src/scripts/ManualImageSolver` フォルダ（macOS では通常 `/Applications/PixInsight/src/scripts/ManualImageSolver`）を削除し、PixInsight を再起動してください。保存してあった作業は引き継がれます（StarPinWCS は新しい設定キーが空のあいだ、古い設定キーを読みます）。
 
 ## 使い方
 
