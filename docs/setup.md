@@ -14,7 +14,7 @@ Python は不要です。すべての機能が PJSR（PixInsight JavaScript Runt
 ## 1. リポジトリの取得
 
 ```bash
-git clone https://github.com/ysmr3104/manual-image-solver.git
+git clone https://github.com/ysmr3104/star-pin-wcs.git
 ```
 
 ## 2. PixInsight へのスクリプト登録
@@ -25,7 +25,7 @@ git clone https://github.com/ysmr3104/manual-image-solver.git
 
 1. PixInsight のメニューから **Script > Feature Scripts...** を開く
 2. **Add** ボタンをクリック
-3. `manual-image-solver/javascript/` ディレクトリを選択
+3. `star-pin-wcs/javascript/` ディレクトリを選択
 4. **Done** で閉じる
 
 これで **Script > ysmrastro > StarPinWCS** がメニューに追加されます。PixInsight を再起動しても保持されます。
@@ -35,7 +35,7 @@ git clone https://github.com/ysmr3104/manual-image-solver.git
 登録せずに直接実行する場合:
 
 1. **Script > Run Script File...** を開く
-2. `manual-image-solver/javascript/StarPinWCS.js` を選択
+2. `star-pin-wcs/javascript/StarPinWCS.js` を選択
 
 ## 3. 使い方
 

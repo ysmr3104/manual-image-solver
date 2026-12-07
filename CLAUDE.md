@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## プロジェクト概要
 
-StarPinWCS（旧 Manual Image Solver、2.0.1 まで）は手動プレートソルブツール。名前は PixInsight の ImageSolver と紛らわしいため 3.0.0 で改名した（CPD ルール 7.4）。GitHub のリポジトリ名は `manual-image-solver` のまま。Python 不要、PixInsight の PJSR ネイティブ Dialog 内で全操作が完結する純粋 JavaScript 実装:
+StarPinWCS（旧 Manual Image Solver、2.0.1 まで）は手動プレートソルブツール。名前は PixInsight の ImageSolver と紛らわしいため 3.0.0 で改名した（CPD ルール 7.4）。GitHub のリポジトリ名も 2026-12-07 に `manual-image-solver` から `star-pin-wcs` に改めた（旧 URL は GitHub が転送する。ローカルは `~/private/pixinsight/star-pin-wcs`）。Python 不要、PixInsight の PJSR ネイティブ Dialog 内で全操作が完結する純粋 JavaScript 実装:
 
 1. **StarPinWCS.js** (PJSR): メインスクリプト。画像表示、星クリック選択、セントロイド計算、WCS フィッティング、WCS 適用を全て PJSR Dialog 内で実行
 2. **wcs_math.js**: TAN投影、WCSFitter、セントロイド計算の数学ライブラリ（PJSR + Node.js 両対応）

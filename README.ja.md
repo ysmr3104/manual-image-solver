@@ -2,7 +2,7 @@
 
 # StarPinWCS v3.1.1
 
-> **改名しました。** StarPinWCS は 2.0.1 まで「Manual Image Solver」（ManualImageSolver）という名前でした。PixInsight の ImageSolver と紛らわしいため改名しました。メニューは **Script > ysmrastro > StarPinWCS** です。古い版が入っている場合は、[旧 ManualImageSolver の消し方](#旧-manualimagesolver-の消し方)を見てください。GitHub のリポジトリ名は `manual-image-solver` のままです。
+> **改名しました。** StarPinWCS は 2.0.1 まで「Manual Image Solver」（ManualImageSolver）という名前でした。PixInsight の ImageSolver と紛らわしいため改名しました。メニューは **Script > ysmrastro > StarPinWCS** です。古い版が入っている場合は、[旧 ManualImageSolver の消し方](#旧-manualimagesolver-の消し方)を見てください。GitHub のリポジトリ名も、2026-12-07 に `manual-image-solver` から `star-pin-wcs` に改めました（旧 URL は転送されます）。
 
 手動プレートソルブツール。画像上の星をユーザーが手動で同定し、天頂投影法（TAN / ZEA / STG）から選択した WCS（World Coordinate System）を算出して画像に適用します。魚眼レンズにも対応。
 
@@ -48,7 +48,7 @@ astrometry.net や PixInsight の ImageSolver による自動プレートソル�
 
 1. このリポジトリを clone またはダウンロード
 2. PixInsight で **Script > Feature Scripts...** を開く
-3. **Add** → `manual-image-solver/javascript/` ディレクトリを選択
+3. **Add** → `star-pin-wcs/javascript/` ディレクトリを選択
 4. **Done** で閉じる → **Script > ysmrastro > StarPinWCS** がメニューに追加される
 
 Python や外部パッケージのインストールは不要です。
