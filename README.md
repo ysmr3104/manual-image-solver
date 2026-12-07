@@ -1,6 +1,6 @@
 [日本語](README.ja.md)
 
-# StarPinWCS v3.1.2
+# StarPinWCS v3.1.3
 
 > **Renamed.** StarPinWCS was called "Manual Image Solver" (ManualImageSolver) up to version 2.0.1. The name was changed so that it cannot be confused with PixInsight's ImageSolver. The menu entry is now **Script > ysmrastro > StarPinWCS**. If you still have the old version installed, see [Removing the old ManualImageSolver](#removing-the-old-manualimagesolver). The GitHub repository was renamed from `manual-image-solver` to `star-pin-wcs` on 2026-12-07 (the old URL redirects).
 
@@ -22,7 +22,7 @@ When automatic plate solving with astrometry.net or PixInsight's ImageSolver fai
 - **19-level zoom**: Mouse wheel (centered on cursor), Fit / 1:1 buttons, +/- buttons
 - **Display rotation**: Rotate the preview by 90°/180°/270° CW/CCW for portrait images (coordinates are handled correctly)
 - **Sortable star table**: RA and DEC in separate columns, click headers to sort — makes it easy to spot misidentified stars
-- **Circumpolar support**: 3D unit vector mean for CRVAL estimation correctly handles images including the celestial pole (up to 15 iterations with convergence threshold)
+- **Circumpolar support**: 3D unit vector mean for CRVAL estimation correctly handles images including the celestial pole (the fit includes a constant term, so it converges even when the stars are all on one side of the image)
 - **Fisheye / wide-field lens support**: Choose from TAN (gnomonic), ZEA (zenithal equal-area), or STG (stereographic) projections via the **Projection** ComboBox
 - **Smoothness control**: Adjust SplineWorldTransformation smoothness (0–0.05, default 0.01) with a reset button
 - **Improved AnnotateImage accuracy**: Control points use star-only method (same as the original ManualImageSolver by Andrés del Pozo), eliminating constellation line offsets

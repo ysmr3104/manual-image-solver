@@ -1,4 +1,4 @@
-StarPinWCS 3.1.2
+StarPinWCS 3.1.3
 ================
 
 StarPinWCS is a PixInsight script (PJSR, V8 engine, PixInsight 1.9.4 or later).

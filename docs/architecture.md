@@ -16,6 +16,7 @@ star-pin-wcs/
 │       ├── test_wcs_math.js       # Node.js 単体テスト（WCS 数学関数）
 │       ├── test_parse_coords.js   # Node.js 単体テスト（座標パース + MTF）
 │       ├── test_catalog_data.js   # Node.js 単体テスト（カタログデータ整合性）
+│       ├── test_wcs_fit.js        # Node.js 単体テスト（当てはめ。真値のある合成データ）
 │       ├── test_sesame.js         # Node.js 単体テスト（Sesame の URL・https の検査・応答の検査）
 │       └── ManualSolverTest.js    # PJSR 統合テスト
 ├── docs/

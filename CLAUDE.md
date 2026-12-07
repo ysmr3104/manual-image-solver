@@ -30,6 +30,9 @@ node tests/javascript/test_wcs_math.js
 # Node.js 単体テスト実行（座標パース + MTF）
 node tests/javascript/test_parse_coords.js
 
+# Node.js 単体テスト実行（WCSFitter の当てはめ。真値のある合成データ）
+node tests/javascript/test_wcs_fit.js
+
 # Node.js 単体テスト実行（Sesame の URL・https の検査・応答の検査）
 node tests/javascript/test_sesame.js
 
@@ -65,7 +68,7 @@ node tests/javascript/test_sesame.js
 
 - **TAN（gnomonic）投影**: `tanProject()` / `tanDeproject()` で天球座標 ↔ 標準座標を変換
 - **CD行列フィット**: 2つの独立した2変数線形回帰をクレーメルの公式で直接解く
-- **CRVAL 決定**: 星の天球座標の 3D 単位ベクトル平均を初期値（天の極を含む画像に対応）とし、残差重心で反復更新（最大15回、収束条件 < 0.0001 arcsec、更新後に TAN 投影が破綻する場合はスキップ）
+- **CRVAL 決定**: 星の天球座標の 3D 単位ベクトル平均を初期値（天の極を含む画像に対応）とし、**定数項つき**の当てはめで、定数項の分だけ CRVAL を移して反復する（最大 50 回、< 0.0001 arcsec）。3.1.2 までの「定数項なしで当てはめ、残差の平均で動かす」方式は、星が片側に寄ると収束せず、数度ずれた。検査は `tests/javascript/test_wcs_fit.js`
 - **座標系**: ピクセル座標は 0-based（PixInsight: y=0 が画像上端）、FITS は 1-based（y=1 が画像下端）。フィット時に X は `px + 1`、Y は `height - py` で変換
 - 詳細は `docs/specs.md` 参照
 
@@ -79,7 +82,7 @@ node tests/javascript/test_sesame.js
 - **座標パース**: `parseRAInput()` は HMS (スペース/コロン区切り) と度数の両方を受け付け。`parseDECInput()` は ±DMS と度数の両方。
 - **解の識別（3.1.1、CPD ルールへの追加条件）**: `applyWCSToImage()` は書き込む前に `removeSolutionProperties()` で、`AstrometricSolution:*` と `PCL:AstrometricSolution:*`（と `Transformation_ImageToProjection`）をすべて消す。PixInsight 1.9.6 は新形式のブロック（`AstrometricSolution:*`）を旧名（`PCL:AstrometricSolution:*`）より優先し、来歴（CreatorModule・Catalog）もそこから読むので、ImageSolver の解が残ると StarPinWCS の解が ImageSolver のものに見える。書き込みは従来どおり旧名で行い、`regenerateAstrometricSolution()` が新形式に変換する（そのとき旧名の来歴は消える）。**変換後に `AstrometricSolution:CreatorModule` が `"StarPinWCS " + VERSION` かを `ensureSolutionCreator()` で確かめ、違えば書く。** 「適用」の一連の流れは `applySolutionToWindow()` にまとめてあり、ダイアログと `tests/javascript/SolutionPropertiesTest.js` が同じ関数を使う（テストは `STARPINWCS_NO_MAIN` を定義してから本体を `#include` する）
 - **`regenerateAstrometricSolution()` が読むのは `PCL:AstrometricSolution:*` のプロパティで、FITS キーワードではない**（1.9.6 で実測。キーワードだけを変えても解は変わらない）。**そのプロパティは、PixInsight の画像座標（0 始まり、y が上から下）で読まれる。** `ReferenceImageCoordinates` の y は `height - CRPIX2`、`LinearTransformationMatrix` は CD 行列の第 2 列の符号を反転したもの。3.1.1 までは FITS の値（y が下から上）をそのまま書いていて、**星 4 点以下（線形のみ）の解が上下反転していた**（最大約 2°）。5 点以上は、スプラインの制御点（y が上から下）が上書きするので、気づかれなかった。3.1.2 で直した。`SolutionPropertiesTest.js` が、投影法 3 × 向き 3 × 星の数 3 の合成データで、星と別の 35 点の位置が真値と 5″ 以内に合うことを検査する
-- **星 3 点のフィットは、`WCSFitter` が厳密に解けない**（CRVAL が約 0.005° ずれ、約 60″ の差）。サイトの説明は「4 星以上」。未対応
+- **当てはめの検査は、星の残差ではなく、星と別の点の位置を真値と比べる。星の配置は、中心を挟むものと片側に寄るものの両方を使う。** 3.1.2 の検査は星を中心の周りに散らしていたので、収束しない不具合を通してしまった（3 点の 60″ を「3 点では解けない」と誤って記録していた）
 - **SplineWorldTransformation（星点のみ方式）**: SIP 多項式・歪みベクトルを廃止し、星点のみを TPS（Thin Plate Spline）制御点として書き込む（旧版 Andrés del Pozo 版と同方式）。スプライン設定プロパティ（RBFType, SplineOrder 等）6つ + 制御点プロパティ2つの計8プロパティを全て書き込む必要がある。**重要**: `ControlPoints:Weights` は PixInsight の SplineWorldTransformation に存在しない非標準プロパティであり、書き込むとバリデーションエラーになる。Smoothness は UI の NumericControl（0.0000〜0.0500、デフォルト 0.01）で設定。
 
 ## テスト方針

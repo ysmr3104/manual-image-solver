@@ -197,35 +197,36 @@ try {
    check(!w6.hasAstrometricSolution || true, "（消した後の hasAstrometricSolution は検査しない）");
 
    // --- 7. 真値のある検査: 投影法 x 向き x 星の数（上下反転の再発を防ぐ） ---
-   log("[7] 真値のある合成データ（投影法 x 向き x 星の数）。確かめる点は、星と別の 35 点");
+   log("[7] 真値のある合成データ（投影法 x 向き x 星の数 x 配置）。確かめる点は、星と別の 35 点");
    var projs = ["TAN", "ZEA", "STG"], rots = [0, 30, 135], counts = [3, 4, 5, 7];
-   var starPx = [[100, 100], [700, 120], [400, 300], [150, 500], [650, 480], [300, 200], [520, 420]];
+   // 中心を挟む配置と、上半分に寄る配置（星景の空）。3.1.2 までは後者で数度ずれた
+   var layouts = [
+      [[100, 100], [700, 120], [400, 300], [150, 500], [650, 480], [300, 200], [520, 420]],
+      [[100, 60], [700, 80], [300, 180], [550, 150], [200, 120], [450, 40], [650, 200]]
+   ];
    var grid = [];
    for (var gx = 0; gx < 7; gx++) for (var gy = 0; gy < 5; gy++) grid.push([60 + gx * 113, 40 + gy * 130]);
-   var worst = 0, worst3 = 0, nCase = 0;
-   for (var ip = 0; ip < projs.length; ip++) for (var ir = 0; ir < rots.length; ir++) for (var ic = 0; ic < counts.length; ic++) {
+   var worst = 0, nCase = 0;
+   for (var il = 0; il < layouts.length; il++) for (var ip = 0; ip < projs.length; ip++) for (var ir = 0; ir < rots.length; ir++) for (var ic = 0; ic < counts.length; ic++) {
+      var starPx = layouts[il];
       var truth = makeTruth(projs[ip], rots[ir], [200, 40]);
       var sp = [];
       for (var k = 0; k < counts[ic]; k++) {
          var tt = truth(starPx[k][0], starPx[k][1]);
          sp.push({ px: starPx[k][0], py: starPx[k][1], ra: tt.ra, dec: tt.dec, name: "t" + k });
       }
-      var wt = newWindow("tr" + ip + ir + ic);
+      var label = (il === 0 ? "中心を挟む " : "上半分 ") + projs[ip] + " " + rots[ir] + "° " + counts[ic] + " 点";
+      var wt = newWindow("tr" + il + ip + ir + ic);
       var rt = new WCSFitter(sp, WIDTH, HEIGHT, projs[ip]).solve();
-      if (!rt.success) { check(false, projs[ip] + " " + rots[ir] + "° " + counts[ic] + " 点: フィットが成功する"); continue; }
+      if (!rt.success) { check(false, label + ": フィットが成功する"); continue; }
       applySolutionToWindow(wt, rt, sp, WIDTH, HEIGHT, projs[ip], 0.01);
       var e = maxTruthError(wt, truth, grid);
-      if (counts[ic] < 4) {
-         // 3 点は WCSFitter が厳密に解けず（CRVAL が約 0.005° ずれる）、解の向きの問題とは別。数値だけ残す
-         worst3 = Math.max(worst3, e);
-         continue;
-      }
       worst = Math.max(worst, e);
       nCase++;
-      check(e < 5, projs[ip] + " " + rots[ir] + "° " + counts[ic] + " 点: 確かめる点の最大の差が 5\" 未満（実際 " + e.toFixed(2) + "\"）");
+      check(e < 5, label + ": 確かめる点の最大の差が 5\" 未満（実際 " + e.toFixed(2) + "\"）");
+      wt.forceClose();
    }
-   log("  4 点以上: " + nCase + " 通り、最大の差 " + worst.toFixed(2) + "\"");
-   log("  参考（検査には数えない）: 3 点の最大の差 " + worst3.toFixed(1) + "\"（WCSFitter が 3 点で厳密に解けないため。向きは合っている）");
+   log("  " + nCase + " 通り、最大の差 " + worst.toFixed(2) + "\"");
 
    log("");
    log("結果: " + passed + " passed, " + failed + " failed");

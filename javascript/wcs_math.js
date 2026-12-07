@@ -319,110 +319,134 @@ WCSFitter.prototype.solve = function () {
    var rXY = Math.sqrt(sumVX * sumVX + sumVY * sumVY);
    var crval2 = Math.atan2(sumVZ, rXY) * 180.0 / Math.PI;
 
-   // --- 2-4. Iterate: TAN projection -> CD matrix fit -> CRVAL update ---
-   var cd = [[0, 0], [0, 0]];
-   var maxIter = 15;
+   // --- 2-4. Iterate: project -> fit (with constant term) -> move CRVAL ---
+   //
+   // CRPIX stays at the image center. At each step the standard coordinates are
+   // fitted as  xi = a + CD u + CD v  (an affine fit, with the constant term a),
+   // and CRVAL is moved to the sky position of (a_xi, a_eta), i.e. to where the
+   // fit puts the image center. At the solution the constant term is zero.
+   //
+   // Versions up to 3.1.2 fitted without the constant term and moved CRVAL by the
+   // mean residual. That converges very slowly when the stars are not centered on
+   // the image (e.g. all in the upper half, as in a nightscape): errors of several
+   // degrees even with exact input data.
+
+   // Pixel offsets u, v from CRPIX. FITS convention: y upwards, fits_y = height - py.
+   var uArr = [];
+   var vArr = [];
+   var meanU = 0, meanV = 0;
+   for (var i = 0; i < nStars; i++) {
+      uArr.push((stars[i].px + 1.0) - crpix1);
+      vArr.push((this.height - stars[i].py) - crpix2);
+      meanU += uArr[i];
+      meanV += vArr[i];
+   }
+   meanU /= nStars;
+   meanV /= nStars;
+
+   // Normal equations on centered pixel offsets (the constant term separates out)
+   var sumUU = 0, sumUV = 0, sumVV = 0;
+   for (var i = 0; i < nStars; i++) {
+      var du = uArr[i] - meanU, dv = vArr[i] - meanV;
+      sumUU += du * du;
+      sumUV += du * dv;
+      sumVV += dv * dv;
+   }
+   var det = sumUU * sumVV - sumUV * sumUV;
+   // Relative test: collinear stars cannot determine the transformation
+   if (!(det > 1e-10 * sumUU * sumVV)) {
+      return {
+         success: false,
+         message: "Normal equation determinant is zero (stars may be collinear)"
+      };
+   }
+
+   var projType = this.projectionType;
+   var projectAll = function (center) {
+      var out = [];
+      for (var i = 0; i < nStars; i++) {
+         var proj = zenithalProject(projType, center, [stars[i].ra, stars[i].dec]);
+         if (proj === null) return null;
+         out.push(proj);
+      }
+      return out;
+   };
+   // Sum of squared sky errors of the model that will be returned (no constant term)
+   var modelError = function (center, matrix) {
+      var total = 0;
+      for (var i = 0; i < nStars; i++) {
+         var c = zenithalDeproject(projType, center,
+            [matrix[0][0] * uArr[i] + matrix[0][1] * vArr[i],
+             matrix[1][0] * uArr[i] + matrix[1][1] * vArr[i]]);
+         var sep = angularSeparation([stars[i].ra, stars[i].dec], c);
+         total += sep * sep;
+      }
+      return total;
+   };
+
+   var maxIter = 50;
+   var best = null;   // the iteration is not guaranteed to be monotonic on very wide fields
 
    for (var iter = 0; iter < maxIter; iter++) {
-      var crval = [crval1, crval2];
-
-      // Compute standard coordinates via zenithal projection
-      var projOk = true;
-      var xiArr = [];
-      var etaArr = [];
-      for (var i = 0; i < nStars; i++) {
-         var proj = zenithalProject(this.projectionType, crval, [stars[i].ra, stars[i].dec]);
-         if (proj === null) {
-            projOk = false;
-            break;
-         }
-         xiArr.push(proj[0]);
-         etaArr.push(proj[1]);
-      }
-
-      if (!projOk) {
+      var projected = projectAll([crval1, crval2]);
+      if (projected === null) {
          return {
             success: false,
-            message: this.projectionType + " projection failed (stars may be in the opposite hemisphere)"
+            message: projType + " projection failed (stars may be in the opposite hemisphere)"
          };
       }
 
-      // Pixel offset u, v (relative to CRPIX)
-      // Standard FITS coordinate system: y=1 is at the image bottom. fits_y = height - py.
-      var uArr = [];
-      var vArr = [];
+      var meanXi = 0, meanEta = 0;
       for (var i = 0; i < nStars; i++) {
-         uArr.push((stars[i].px + 1.0) - crpix1);
-         vArr.push((this.height - stars[i].py) - crpix2);
+         meanXi += projected[i][0];
+         meanEta += projected[i][1];
       }
+      meanXi /= nStars;
+      meanEta /= nStars;
 
-      // Compute terms of the normal equations
-      var sumUU = 0, sumUV = 0, sumVV = 0;
-      var sumUXi = 0, sumVXi = 0;
-      var sumUEta = 0, sumVEta = 0;
+      var sumUXi = 0, sumVXi = 0, sumUEta = 0, sumVEta = 0;
       for (var i = 0; i < nStars; i++) {
-         sumUU += uArr[i] * uArr[i];
-         sumUV += uArr[i] * vArr[i];
-         sumVV += vArr[i] * vArr[i];
-         sumUXi  += uArr[i] * xiArr[i];
-         sumVXi  += vArr[i] * xiArr[i];
-         sumUEta += uArr[i] * etaArr[i];
-         sumVEta += vArr[i] * etaArr[i];
+         var du = uArr[i] - meanU, dv = vArr[i] - meanV;
+         sumUXi  += du * (projected[i][0] - meanXi);
+         sumVXi  += dv * (projected[i][0] - meanXi);
+         sumUEta += du * (projected[i][1] - meanEta);
+         sumVEta += dv * (projected[i][1] - meanEta);
       }
 
-      // Solve CD matrix using Cramer's rule
-      var det = sumUU * sumVV - sumUV * sumUV;
-      if (Math.abs(det) < 1e-30) {
-         return {
-            success: false,
-            message: "Normal equation determinant is zero (stars may be collinear)"
-         };
-      }
+      var m = [[(sumUXi * sumVV - sumVXi * sumUV) / det,      // CD1_1
+                (sumUU * sumVXi - sumUV * sumUXi) / det],     // CD1_2
+               [(sumUEta * sumVV - sumVEta * sumUV) / det,    // CD2_1
+                (sumUU * sumVEta - sumUV * sumUEta) / det]];  // CD2_2
 
-      cd[0][0] = (sumUXi * sumVV - sumVXi * sumUV) / det;   // CD1_1
-      cd[0][1] = (sumUU * sumVXi - sumUV * sumUXi) / det;   // CD1_2
-      cd[1][0] = (sumUEta * sumVV - sumVEta * sumUV) / det;  // CD2_1
-      cd[1][1] = (sumUU * sumVEta - sumUV * sumUEta) / det;  // CD2_2
+      // Constant term: where the fit puts CRPIX, in the current tangent plane
+      var aXi = meanXi - (m[0][0] * meanU + m[0][1] * meanV);
+      var aEta = meanEta - (m[1][0] * meanU + m[1][1] * meanV);
 
-      // Update CRVAL: inverse transform CRPIX (image center) -> celestial coords
-      // Since the offset at CRPIX is (0, 0), standard coords are also (0, 0)
-      // -> CRVAL doesn't change. But if CRPIX is offset from the pixel center, update it.
-      // Here we use a fixed CRPIX with fine-tuned CRVAL:
-      // Correct CRVAL using the centroid of all star residuals
-      var sumDXi = 0, sumDEta = 0;
-      for (var i = 0; i < nStars; i++) {
-         var predXi  = cd[0][0] * uArr[i] + cd[0][1] * vArr[i];
-         var predEta = cd[1][0] * uArr[i] + cd[1][1] * vArr[i];
-         sumDXi  += xiArr[i] - predXi;
-         sumDEta += etaArr[i] - predEta;
-      }
-      var meanDXi  = sumDXi / nStars;
-      var meanDEta = sumDEta / nStars;
-
-      // Inverse transform residual centroid to celestial coords and update CRVAL
-      var newCrval = zenithalDeproject(this.projectionType, [crval1, crval2], [meanDXi, meanDEta]);
-
-      // Verify that updated CRVAL doesn't break projection for any star.
-      // For wide-field images, the non-linear projection can cause the
-      // CRVAL update to overshoot, pushing edge stars beyond the limit.
-      var updateOk = true;
-      for (var j = 0; j < nStars; j++) {
-         if (zenithalProject(this.projectionType, newCrval, [stars[j].ra, stars[j].dec]) === null) {
-            updateOk = false;
+      // Move CRVAL there. Halve the step while a star would leave the projection.
+      var step = 1.0;
+      var next = null;
+      for (var k = 0; k < 8; k++) {
+         var candidate = zenithalDeproject(projType, [crval1, crval2], [aXi * step, aEta * step]);
+         if (projectAll(candidate) !== null) {
+            next = candidate;
             break;
          }
+         step *= 0.5;
       }
-      if (updateOk) {
-         var crval2Rad = crval2 * Math.PI / 180.0;
-         var crvalDelta = Math.sqrt(
-            Math.pow((newCrval[0] - crval1) * Math.cos(crval2Rad), 2) +
-            Math.pow(newCrval[1] - crval2, 2)
-         ) * 3600.0;  // degrees -> arcsec
-         crval1 = newCrval[0];
-         crval2 = newCrval[1];
-         if (crvalDelta < 1e-4) break;  // < 0.0001 arcsec で収束
-      }
+      if (next === null) next = [crval1, crval2];
+
+      var err = modelError(next, m);
+      if (best === null || err < best.err) best = { err: err, crval1: next[0], crval2: next[1], cd: m };
+
+      var shift = Math.sqrt(aXi * aXi + aEta * aEta) * 3600.0;   // degrees -> arcsec
+      crval1 = next[0];
+      crval2 = next[1];
+      if (shift < 1e-4) break;
    }
+
+   crval1 = best.crval1;
+   crval2 = best.crval2;
+   var cd = best.cd;
 
    // --- 5. Compute residuals ---
    var crval = [crval1, crval2];
