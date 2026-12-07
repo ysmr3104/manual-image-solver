@@ -1,4 +1,4 @@
-StarPinWCS 3.1.0
+StarPinWCS 3.1.1
 ================
 
 StarPinWCS is a PixInsight script (PJSR, V8 engine, PixInsight 1.9.4 or later).
@@ -79,6 +79,12 @@ Files written
   - The image itself, only when you press "Apply to Image": FITS WCS
     keywords and PixInsight's astrometric solution properties are written
     to the active image. Pixel data are not changed.
+    Before writing, every property of a previous astrometric solution of
+    the image (the AstrometricSolution:* and PCL:AstrometricSolution:*
+    properties, including the catalog, the distortion model and the
+    control points) is removed and replaced, so that the solution you get
+    is entirely the one computed here. AstrometricSolution:CreatorModule is
+    set to "StarPinWCS <version>" to identify it.
 
 The script writes nothing else, anywhere on the disk.
 
@@ -90,6 +96,11 @@ Delete the folder src/scripts/StarPinWCS inside the PixInsight installation
 folder and restart PixInsight. The saved session in the settings is small
 and harmless; it can stay.
 
-If you had ManualImageSolver installed (the old name), delete the folder
-src/scripts/ManualImageSolver the same way. The update repository no longer
-distributes it, and PixInsight does not remove it by itself.
+Installing StarPinWCS 3.1.1 or later through the update system also removes,
+if they exist, the folders src/scripts/ManualImageSolver (the old name of
+this script, up to version 2.0.1) and src/scripts/SplitImageSolver (a
+discontinued script by the same author). The package declares them in the
+remove element of its entry in updates.xri; nothing else is removed. A
+folder that does not exist is ignored, and the updater may list it as a
+warning in its log. If you did not use the update system, delete these
+folders by hand in the same way.

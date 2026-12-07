@@ -108,6 +108,13 @@ echo "SHA1: ${SHA1}"
 RELEASE_DATE=$(date +%Y%m%d)
 
 # 7. updates.xri を生成
+#
+# <remove> は、更新のときに旧スクリプトのフォルダを消す（PixInsight の更新の仕組み。
+# PIRepositoryReference の lbl_xri_package_remove）。パスは PixInsight のインストール先からの
+# 相対で、カンマで区切る。無い項目は無視される（更新のログに警告が出る）。
+# **誤ると PixInsight のインストールを壊しうる**ので、書き換えたらサンドボックスの
+# 更新リポジトリで試すこと。消すのは、名前を改めた前の StarPinWCS と、廃止した Split だけ
+REMOVE_ITEMS="src/scripts/ManualImageSolver,src/scripts/SplitImageSolver"
 cat > "${REPO_DIR}/updates.xri" << XMLEOF
 <?xml version="1.0" encoding="UTF-8"?>
 <xri version="1.0">
@@ -121,6 +128,7 @@ cat > "${REPO_DIR}/updates.xri" << XMLEOF
                type="script"
                releaseDate="${RELEASE_DATE}">
          <title>StarPinWCS</title>
+         <remove>${REMOVE_ITEMS}</remove>
          <description>
             <p>Pin stars to their sky coordinates by hand and compute a WCS solution (formerly ManualImageSolver).</p>
          </description>

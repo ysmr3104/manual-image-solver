@@ -13,7 +13,7 @@
 // Copyright (c) 2026 StarPinWCS Project
 //----------------------------------------------------------------------------
 
-#define VERSION "3.1.0"
+#define VERSION "3.1.1"
 
 
 #include "wcs_math.js"
@@ -173,6 +173,50 @@ function parseDECInput(text) {
 // WCS application function
 //============================================================================
 
+// Removes every property of a previous astrometric solution from the view:
+// the standard block ("AstrometricSolution:*": projective transformation,
+// distortion model, control points, catalog, provenance), the legacy block
+// ("PCL:AstrometricSolution:*") and the property of PixInsight < 1.8.9-2.
+//
+// PixInsight gives the standard block precedence over the legacy properties
+// written below, and reads the provenance (CreatorModule, Catalog) from it. A
+// solution made earlier by ImageSolver would otherwise stay in the image, and
+// this script's solution would be reported as ImageSolver's.
+function removeSolutionProperties(view) {
+   var ids = view.properties;
+   var removed = 0;
+   for (var i = 0; i < ids.length; i++) {
+      var id = ids[i];
+      if (id.indexOf("AstrometricSolution:") === 0 ||
+          id.indexOf("PCL:AstrometricSolution:") === 0 ||
+          id === "Transformation_ImageToProjection") {
+         view.deleteProperty(id);
+         removed++;
+      }
+   }
+   return removed;
+}
+
+// The solution must identify this script: AstrometricSolution:CreatorModule is
+// "StarPinWCS <version>". regenerateAstrometricSolution() builds the standard
+// block from the legacy properties and takes it from there; this checks the
+// result, and writes the property itself if it is missing or different.
+function creatorModuleName() {
+   return "StarPinWCS " + VERSION;
+}
+
+function ensureSolutionCreator(view) {
+   var attrs = PropertyAttribute.Storable | PropertyAttribute.Permanent;
+   var creator = creatorModuleName();
+   var current = view.propertyValue("AstrometricSolution:CreatorModule");
+   if (current === creator) return true;
+   view.setPropertyValue("AstrometricSolution:CreatorModule", creator, PropertyType.String, attrs);
+   console.warningln("  AstrometricSolution:CreatorModule was " +
+      (current === null || current === undefined ? "missing" : "'" + current + "'") +
+      " after regeneration; set to '" + creator + "'.");
+   return false;
+}
+
 function applyWCSToImage(targetWindow, wcsResult, imageWidth, imageHeight, projectionType) {
    var projType = projectionType || "TAN";
    var existingKw = targetWindow.keywords;
@@ -215,15 +259,11 @@ function applyWCSToImage(targetWindow, wcsResult, imageWidth, imageHeight, proje
    var view = targetWindow.mainView;
    var attrs = PropertyAttribute.Storable | PropertyAttribute.Permanent;
 
-   // Remove any existing SplineWorldTransformation properties from previous solutions.
-   var existingProps = view.properties;
-   for (var pi = 0; pi < existingProps.length; pi++) {
-      if (existingProps[pi].indexOf("SplineWorldTransformation") >= 0) {
-         view.deleteProperty(existingProps[pi]);
-      }
-   }
-   view.deleteProperty("Transformation_ImageToProjection");
-   view.deleteProperty("PCL:AstrometricSolution:Information");
+   // Remove every property of a previous solution (ImageSolver's, this script's
+   // earlier one, or any other), so that none of it is read in place of ours.
+   var nRemoved = removeSolutionProperties(view);
+   if (nRemoved > 0)
+      console.writeln("  Removed " + nRemoved + " properties of the previous astrometric solution.");
 
    // Projection system
    view.setPropertyValue("PCL:AstrometricSolution:ProjectionSystem", PROJECTION_INFO[projType].piName, PropertyType.String, attrs);
@@ -269,7 +309,7 @@ function applyWCSToImage(targetWindow, wcsResult, imageWidth, imageHeight, proje
       CoreApplication.versionMinor,
       CoreApplication.versionRelease);
    view.setPropertyValue("PCL:AstrometricSolution:CreatorApplication", creatorApp, PropertyType.String, attrs);
-   view.setPropertyValue("PCL:AstrometricSolution:CreatorModule", "StarPinWCS " + VERSION, PropertyType.String, attrs);
+   view.setPropertyValue("PCL:AstrometricSolution:CreatorModule", creatorModuleName(), PropertyType.String, attrs);
 
    // NOTE: Do NOT call regenerateAstrometricSolution() here.
    // The caller (doApply) writes spline control points first, then regenerates.
@@ -327,6 +367,26 @@ function setCustomControlPoints(window, wcsResult, starPairs, imageWidth, imageH
 
    console.writeln("  SplineWT control points: " + nTotal + " stars (smoothness=" + smoothness.toFixed(4) + ")");
 }
+
+// The whole sequence of "Apply to Image", in one function so that the tests run
+// the same code as the dialog.
+function applySolutionToWindow(targetWindow, wcsResult, starPairs, imageWidth, imageHeight, projType, smoothness) {
+   applyWCSToImage(targetWindow, wcsResult, imageWidth, imageHeight, projType);
+
+   // 制御点を直接書き込み（regenerateAstrometricSolution の Y 軸解釈に依存しない）
+   // SplineWorldTransformation は最低5点必要。4点以下の場合は線形 WCS（CD 行列）のみ適用。
+   var MIN_SPLINE_POINTS = 5;
+   if (starPairs.length >= MIN_SPLINE_POINTS) {
+      setCustomControlPoints(targetWindow, wcsResult, starPairs, imageWidth, imageHeight, smoothness, projType);
+   } else {
+      console.warningln("  SplineWT skipped: " + starPairs.length + " stars < " + MIN_SPLINE_POINTS + " required. Linear WCS (CD matrix) only.");
+   }
+
+   // Rebuild internal astrometric solution after all properties are written
+   targetWindow.regenerateAstrometricSolution();
+   ensureSolutionCreator(targetWindow.mainView);
+}
+
 
 //============================================================================
 // Auto stretch (MTF-based) + Bitmap generation
@@ -2294,22 +2354,8 @@ doApply() {
 
    console.writeln("");
    console.writeln("<b>Applying WCS to image...</b>");
-   applyWCSToImage(this.targetWindow, this.wcsResult, this.image.width, this.image.height, projType);
-
-   // 制御点を直接書き込み（regenerateAstrometricSolution の Y 軸解釈に依存しない）
-   // SplineWorldTransformation は最低5点必要。4点以下の場合は線形 WCS（CD 行列）のみ適用。
-   var MIN_SPLINE_POINTS = 5;
-   if (this.starPairs.length >= MIN_SPLINE_POINTS) {
-      var smoothness = this.smoothnessControl.value;
-      setCustomControlPoints(this.targetWindow, this.wcsResult,
-         this.starPairs, this.image.width, this.image.height,
-         smoothness, projType);
-   } else {
-      console.warningln("  SplineWT skipped: " + this.starPairs.length + " stars < " + MIN_SPLINE_POINTS + " required. Linear WCS (CD matrix) only.");
-   }
-
-   // Rebuild internal astrometric solution after all properties are written
-   this.targetWindow.regenerateAstrometricSolution();
+   applySolutionToWindow(this.targetWindow, this.wcsResult, this.starPairs,
+      this.image.width, this.image.height, projType, this.smoothnessControl.value);
 
    // Console output
    var wcsObj = {
@@ -2591,4 +2637,6 @@ function main() {
    console.writeln(TITLE + " finished.");
 }
 
-main();
+// A test includes this file to call its functions without opening the dialog
+if (typeof STARPINWCS_NO_MAIN === "undefined")
+   main();
