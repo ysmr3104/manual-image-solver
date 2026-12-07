@@ -3,7 +3,7 @@
 ## 1. プロジェクト構成
 
 ```
-manual-image-solver/
+star-pin-wcs/
 ├── javascript/
 │   ├── StarPinWCS.js              # PJSR メイン（ネイティブ Dialog で全操作完結）
 │   ├── wcs_math.js                # WCS 数学関数（PJSR + Node.js 両対応）

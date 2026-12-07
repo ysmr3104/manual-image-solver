@@ -2,7 +2,7 @@
 
 # StarPinWCS v3.1.1
 
-> **Renamed.** StarPinWCS was called "Manual Image Solver" (ManualImageSolver) up to version 2.0.1. The name was changed so that it cannot be confused with PixInsight's ImageSolver. The menu entry is now **Script > ysmrastro > StarPinWCS**. If you still have the old version installed, see [Removing the old ManualImageSolver](#removing-the-old-manualimagesolver). The GitHub repository keeps its old name, `manual-image-solver`.
+> **Renamed.** StarPinWCS was called "Manual Image Solver" (ManualImageSolver) up to version 2.0.1. The name was changed so that it cannot be confused with PixInsight's ImageSolver. The menu entry is now **Script > ysmrastro > StarPinWCS**. If you still have the old version installed, see [Removing the old ManualImageSolver](#removing-the-old-manualimagesolver). The GitHub repository was renamed from `manual-image-solver` to `star-pin-wcs` on 2026-12-07 (the old URL redirects).
 
 A manual plate solving tool for PixInsight. Manually identify stars on an image to compute and apply a WCS (World Coordinate System) using zenithal projections (TAN / ZEA / STG), including fisheye lens support.
 
@@ -48,7 +48,7 @@ When automatic plate solving with astrometry.net or PixInsight's ImageSolver fai
 
 1. Clone or download this repository
 2. In PixInsight, open **Script > Feature Scripts...**
-3. Click **Add** and select the `manual-image-solver/javascript/` directory
+3. Click **Add** and select the `star-pin-wcs/javascript/` directory
 4. Click **Done** — **Script > ysmrastro > StarPinWCS** will appear in the menu
 
 No Python or external packages required, and no external program is started. Pressing **Search** looks up an object name through CDS Sesame using PixInsight's own network transfer object, over HTTPS only. The package includes `README.txt`, which lists every network connection and file the script uses.
