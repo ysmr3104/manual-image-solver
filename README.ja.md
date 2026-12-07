@@ -1,6 +1,6 @@
 [English](README.md)
 
-# StarPinWCS v3.1.1
+# StarPinWCS v3.1.2
 
 > **改名しました。** StarPinWCS は 2.0.1 まで「Manual Image Solver」（ManualImageSolver）という名前でした。PixInsight の ImageSolver と紛らわしいため改名しました。メニューは **Script > ysmrastro > StarPinWCS** です。古い版が入っている場合は、[旧 ManualImageSolver の消し方](#旧-manualimagesolver-の消し方)を見てください。GitHub のリポジトリ名も、2026-12-07 に `manual-image-solver` から `star-pin-wcs` に改めました（旧 URL は転送されます）。
 

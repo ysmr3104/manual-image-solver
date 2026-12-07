@@ -13,7 +13,7 @@
 // Copyright (c) 2026 StarPinWCS Project
 //----------------------------------------------------------------------------
 
-#define VERSION "3.1.1"
+#define VERSION "3.1.2"
 
 
 #include "wcs_math.js"
@@ -272,18 +272,26 @@ function applyWCSToImage(targetWindow, wcsResult, imageWidth, imageHeight, proje
    var refCelestial = new Vector([wcsResult.crval1, wcsResult.crval2]);
    view.setPropertyValue("PCL:AstrometricSolution:ReferenceCelestialCoordinates", refCelestial, PropertyType.F64Vector, attrs);
 
-   // Reference image coordinates (I-coordinates: 0-based x, bottom-up y)
+   // The PCL:AstrometricSolution:* properties are read by regenerateAstrometricSolution()
+   // in PixInsight's image coordinates: 0-based, y downwards from the top edge. The
+   // FITS keywords above are 1-based with y upwards, and are NOT what it reads (measured
+   // on 1.9.6: changing only the keywords leaves the solution unchanged). Writing the
+   // FITS values here flipped the solution upside down; it was hidden when 5 or more
+   // stars were used, because the spline control points (also y downwards) override it.
+   //   FITS (u, v) = (px + 1 - CRPIX1, (height - py) - CRPIX2)
+   //   => reference pixel px0 = CRPIX1 - 1, py0 = height - CRPIX2, and v = -(py - py0),
+   //      so the CD column that multiplies v changes sign.
    var refImgX = wcsResult.crpix1 - 1;
-   var refImgY = wcsResult.crpix2;
+   var refImgY = imageHeight - wcsResult.crpix2;
    var refImage = new Vector([refImgX, refImgY]);
    view.setPropertyValue("PCL:AstrometricSolution:ReferenceImageCoordinates", refImage, PropertyType.F64Vector, attrs);
 
-   // Linear transformation matrix (CD matrix)
+   // Linear transformation matrix: the CD matrix for y downwards (second column negated)
    var ltMatrix = new Matrix(2, 2);
    ltMatrix.at(0, 0, wcsResult.cd[0][0]);
-   ltMatrix.at(0, 1, wcsResult.cd[0][1]);
+   ltMatrix.at(0, 1, -wcsResult.cd[0][1]);
    ltMatrix.at(1, 0, wcsResult.cd[1][0]);
-   ltMatrix.at(1, 1, wcsResult.cd[1][1]);
+   ltMatrix.at(1, 1, -wcsResult.cd[1][1]);
    view.setPropertyValue("PCL:AstrometricSolution:LinearTransformationMatrix", ltMatrix, PropertyType.F64Matrix, attrs);
 
    // Native coordinates of the reference point (TAN: 0, 90)
